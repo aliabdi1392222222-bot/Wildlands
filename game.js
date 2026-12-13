@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const canvas=$("world"),ctx=canvas.getContext("2d",{alpha:false});
-const ui={level:$("level"),xp:$("xp"),xpbar:$("xpbar"),water:$("water"),hint:$("hint"),levelup:$("levelup"),evolution:$("evolution"),toast:$("toast"),health:$("health"),best:$("best"),pause:$("pause"),pauseLayer:$("pauseLayer"),gameover:$("gameover"),finalScore:$("finalScore")};
+const ui={level:$("level"),xp:$("xp"),xpbar:$("xpbar"),water:$("water"),hint:$("hint"),levelup:$("levelup"),evolution:$("evolution"),toast:$("toast"),health:$("health"),pause:$("pause"),pauseLayer:$("pauseLayer"),gameover:$("gameover"),finalScore:$("finalScore")};
 const MAP={w:2800,h:2000},cam={x:0,y:0};
 let W=0,H=0,dpr=1,last=0,toastTimer=0,started=false,paused=false,ended=false,elapsed=0;
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,7 +22,6 @@ function updateHud(){
  ui.xpbar.style.width=(player.xp/player.next*100)+"%";
  ui.water.textContent=Math.round(player.water).toLocaleString("fa-IR")+"٪";
  ui.health.textContent=Math.round(player.hp).toLocaleString("fa-IR")+"٪";
- ui.best.textContent=Math.max(best,player.level).toLocaleString("fa-IR");
 }
 function makeWorld(){
  foods=[];animals=[];decor=[];ponds=[];
@@ -128,7 +127,6 @@ ui.pause.addEventListener("click",togglePause);
 $("resume").onclick=()=>{paused=false;ui.pauseLayer.style.display="none"};
 $("play").onclick=()=>{$("start").style.display="none";started=true;toast("بقا را شروع کن!")};
 $("continue").onclick=()=>{ui.levelup.style.display="none";paused=false};
-$("restart").onclick=()=>location.reload();
 $("restartEnd").onclick=()=>location.reload();
 makeWorld();updateHud();requestAnimationFrame(frame);
 })();
