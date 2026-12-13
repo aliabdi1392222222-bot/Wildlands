@@ -1,40 +1,565 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#14251d">
-  <meta name="description" content="وحشی‌زار؛ یک بازی بقای حیوانات در طبیعت. غذا پیدا کن، رشد کن و زنده بمان.">
-  <title>وحشی‌زار | بازی بقا</title>
-  <link rel="stylesheet" href="style.css?v=8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mope.io - Clean Edition (Fixed)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background: #0a0a15; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; touch-action: none; }
+        #gameCanvas { display: block; width: 100vw; height: 100vh; position: absolute; inset: 0; z-index: 1; }
+        #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; }
+        #topHud { padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        #tierText { font-size: 15px; font-weight: bold; text-shadow: 0 2px 4px #000; background: rgba(0,0,0,.5); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.3); }
+        .barRow { display: flex; align-items: center; gap: 8px; width: 60%; max-width: 300px; }
+        .barIcon { font-size: 12px; width: 20px; text-align: center; }
+        .barBg { flex: 1; height: 14px; background: rgba(0,0,0,.7); border: 2px solid rgba(255,255,255,.85); border-radius: 8px; overflow: hidden; }
+        .barBg.small { height: 10px; }
+        .barFill { height: 100%; width: 0%; transition: width 0.15s; }
+        #xpFill { background: linear-gradient(90deg, #f39c12, #f1c40f); }
+        #hpFill { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+        #waterFill { background: linear-gradient(90deg, #2980b9, #3498db); }
+        #statsRow { display: flex; gap: 8px; font-size: 10px; margin-top: 4px; }
+        .statBox { background: rgba(0,0,0,.5); padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); }
+        .statBox b { color: #f1c40f; }
+        #bottomHud { padding: 15px; padding-bottom: max(15px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+        #joyWrap { pointer-events: auto; position: relative; }
+        #joyBase { width: 130px; height: 130px; background: rgba(255,255,255,.1); border: 3px solid rgba(255,255,255,.35); border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+        #joyKnob { width: 55px; height: 55px; background: radial-gradient(circle at 35% 35%, #fff, #bbb); border-radius: 50%; position: absolute; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.6); }
+        #actions { display: flex; flex-direction: column; gap: 12px; pointer-events: auto; align-items: flex-end; }
+        .actionBtn { width: 70px; height: 70px; border-radius: 50%; background: rgba(20,20,40,.75); border: 3px solid #fff; color: #fff; font-size: 26px; display: flex; justify-content: center; align-items: center; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+        .actionBtn:active { transform: scale(0.9); background: rgba(255,255,255,.3); }
+        .actionBtn.ability { background: rgba(155,89,182,.7); border-color: #c39bd3; }
+        .actionBtn.boost { width: 60px; height: 60px; font-size: 20px; background: rgba(231,76,60,.7); border-color: #ff7675; }
+        #minimapWrap { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 80px; height: 80px; background: rgba(0,0,0,.7); border: 2px solid #fff; border-radius: 8px; overflow: hidden; z-index: 11; }
+        #minimapCanvas { width: 100%; height: 100%; display: block; }
+        #leaderboard { position: absolute; top: max(100px, calc(env(safe-area-inset-top) + 90px)); right: 10px; width: 80px; background: rgba(0,0,0,.6); border-radius: 6px; padding: 5px; font-size: 9px; border: 1px solid rgba(255,255,255,.2); }
+        .lbEntry { display: flex; justify-content: space-between; color: #f1c40f; padding: 2px 0; }
+        .lbEntry.me { background: rgba(241,196,15,.3); color: #fff; font-weight: bold; }
+        #deathOverlay { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; justify-content: center; align-items: center; z-index: 30; pointer-events: auto; }
+        #deathBox { background: #1a1a2e; padding: 30px; border-radius: 15px; text-align: center; border: 2px solid #e74c3c; max-width: 90vw; }
+        #deathBox h1 { color: #e74c3c; font-size: 28px; margin-bottom: 10px; }
+        #deathBox p { color: #ccc; margin-bottom: 15px; }
+        #deathBox button { background: #3498db; border: none; padding: 10px 25px; border-radius: 8px; color: #fff; font-size: 16px; font-weight: bold; }
+        #toast { position: fixed; top: 20%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); color: #f1c40f; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 20; }
+    </style>
 </head>
 <body>
-  <main id="game">
-    <canvas id="world" aria-label="محیط بازی"></canvas>
-    <header class="hud">
-      <div class="brand"><span class="brand-dot"></span><div><b>وحشی‌زار</b><small>بقا در طبیعت</small></div></div>
-      <div class="stats">
-        <div class="stat"><span>سطح</span><b id="level">۱</b></div>
-        <div class="stat xp"><span>تجربه</span><b id="xp">۰ / ۲۰</b><i><em id="xpbar"></em></i></div>
-        <div class="stat"><span>سلامتی</span><b id="health">۱۰۰٪</b></div>
-        <div class="stat water"><span>آب</span><b id="water">۱۰۰٪</b></div>
-        <button class="pause-btn" id="pause" aria-label="توقف بازی">Ⅱ</button>
-      </div>
-    </header>
-    <div class="hint" id="hint">با دسته لمسی حرکت کن؛ خوراکی‌ها را جمع کن و از شکارچی‌های قوی‌تر دوری کن.</div>
-    <div class="bottom-ui">
-      <div class="joystick" id="joystick" aria-label="دسته حرکت"><div class="stick" id="stick"></div></div>
-      <div class="right-controls">
-        <div class="ability" id="boost"><b>⚡</b><small>شتاب</small></div>
-        <div class="ability drink" id="drink"><b>💧</b><small>نوشیدن</small></div>
-      </div>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <div id="topHud">
+        <div id="tierText">🐭 Tier 1 - موش</div>
+        <div class="barRow"><span class="barIcon">⭐</span><div class="barBg"><div class="barFill" id="xpFill"></div></div></div>
+        <div class="barRow"><span class="barIcon">❤️</span><div class="barBg small"><div class="barFill" id="hpFill" style="width:100%"></div></div></div>
+        <div class="barRow"><span class="barIcon" id="waterIcon">💧</span><div class="barBg small"><div class="barFill" id="waterFill" style="width:100%"></div></div></div>
+        <div id="statsRow">
+            <div class="statBox">XP: <b id="statXp">0</b></div>
+            <div class="statBox">کشته: <b id="statKills">0</b></div>
+            <div class="statBox">رکورد: <b id="statBest">0</b></div>
+        </div>
     </div>
-    <div class="levelup" id="levelup"><div class="panel"><div class="trophy">✦</div><h2>تکامل!</h2><p id="evolution">به مرحله بعد رسیدی.</p><button id="continue">ادامه بازی</button></div></div>
-    <div class="start" id="start"><div class="start-card"><div class="logo">🌿</div><h1>وحشی‌زار</h1><p>در طبیعت زنده بمان، غذا پیدا کن، رشد کن و به شکارچی قدرتمندتری تبدیل شو.</p><button id="play">شروع بازی</button><small>بهتر است گوشی را افقی نگه داری.</small></div></div>
-    <div class="pause-layer" id="pauseLayer"><div class="panel"><h2>بازی متوقف شد</h2><p>هر وقت آماده بودی ادامه بده.</p><button id="resume">ادامه بازی</button></div></div>
-    <div class="pause-layer" id="gameover"><div class="panel"><div class="trophy">✦</div><h2>پایان بقا</h2><p id="finalScore">این بار چقدر دوام آوردی؟</p><button id="restartEnd">شروع دوباره</button></div></div>
-    <div class="toast" id="toast"></div>
-  </main>
-  <script src="game.js?v=8"></script>
+    <div id="bottomHud">
+        <div id="joyWrap"><div id="joyBase"><div id="joyKnob"></div></div></div>
+        <div id="actions">
+            <button class="actionBtn ability" id="btnAbility"><span id="abilityText">⚡</span></button>
+            <button class="actionBtn boost" id="btnBoost">💨</button>
+        </div>
+    </div>
+</div>
+<div id="minimapWrap"><canvas id="minimapCanvas" width="160" height="160"></canvas></div>
+<div id="leaderboard"></div>
+<div id="deathOverlay">
+    <div id="deathBox">
+        <h1>💀 Game Over</h1>
+        <p id="deathReason">شما خوردید!</p>
+        <p id="deathScore" style="color:#f1c40f; font-size:20px; font-weight:bold;">0 XP</p>
+        <button id="btnRestart">🔄 تلاش مجدد</button>
+    </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const mmCanvas = document.getElementById('minimapCanvas');
+const mmCtx = mmCanvas.getContext('2d');
+const WORLD_W = 3000, WORLD_H = 3000;
+const MAX_NPCS = 25;
+let VW, VH;
+function resize() {
+    VW = canvas.width = window.innerWidth;
+    VH = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+const G = { over: false, paused: false, time: 0, foods: [], npcs: [] };
+let G_particles = [];
+const camera = { x: 0, y: 0 };
+const rand = (a, b) => Math.random() * (b - a) + a;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const distSq = (x1, y1, x2, y2) => { const dx = x2-x1, dy = y2-y1; return dx*dx + dy*dy; };
+const ANIMALS = {
+    mouse: { name: 'موش', emoji: '🐭', tier: 1, xp: 0, hp: 90, speed: 4.5, r: 15, habitat: 'land', color: '#95a5a6', ability: 'dash', next: 'rabbit' },
+    rabbit: { name: 'خرگوش', emoji: '🐰', tier: 2, xp: 100, hp: 120, speed: 5.2, r: 20, habitat: 'land', color: '#ecf0f1', ability: 'dash', next: 'pig' },
+    pig: { name: 'خوک', emoji: '🐷', tier: 3, xp: 350, hp: 160, speed: 4.2, r: 28, habitat: 'land', color: '#f8c291', ability: 'push', next: 'deer' },
+    deer: { name: 'گوزن', emoji: '🦌', tier: 4, xp: 800, hp: 200, speed: 5.0, r: 35, habitat: 'land', color: '#d35400', ability: 'dash', next: 'fox' },
+    fox: { name: 'روباه', emoji: '🦊', tier: 5, xp: 1500, hp: 250, speed: 5.5, r: 42, habitat: 'land', color: '#e67e22', ability: 'dash', next: 'lion' },
+    lion: { name: 'شیر', emoji: '🦁', tier: 6, xp: 2500, hp: 320, speed: 5.0, r: 55, habitat: 'land', color: '#f39c12', ability: 'roar', next: 'bear' },
+    bear: { name: 'خرس', emoji: '🐻', tier: 7, xp: 4000, hp: 400, speed: 4.5, r: 70, habitat: 'land', color: '#6e2c00', ability: 'push', next: 'dragon' },
+    dragon: { name: 'اژدها', emoji: '🐉', tier: 8, xp: 7000, hp: 600, speed: 5.2, r: 90, habitat: 'amphibious', color: '#8e44ad', ability: 'fly', next: null },
+    shrimp: { name: 'میگو', emoji: '🦐', tier: 1, xp: 0, hp: 80, speed: 4.8, r: 14, habitat: 'water', color: '#e67e22', ability: 'dive', next: 'fish' },
+    fish: { name: 'ماهی', emoji: '🐟', tier: 2, xp: 100, hp: 100, speed: 5.5, r: 19, habitat: 'water', color: '#3498db', ability: 'dive', next: 'shark' },
+    shark: { name: 'کوسه', emoji: '🦈', tier: 5, xp: 1500, hp: 240, speed: 5.8, r: 48, habitat: 'water', color: '#5d6d7e', ability: 'dash', next: 'kraken' },
+    kraken: { name: 'کراکن', emoji: '🦑', tier: 8, xp: 7000, hp: 550, speed: 4.8, r: 85, habitat: 'water', color: '#6c3483', ability: 'grab', next: null }
+};
+const FOOD_TYPES = {
+    berry: { color: '#e74c3c', xp: 10, r: 6, biome: 'land', weight: 30 },
+    mushroom: { color: '#9b59b6', xp: 25, r: 8, biome: 'land', weight: 10 },
+    algae: { color: '#2ecc71', xp: 15, r: 7, biome: 'water', weight: 25 },
+    fishMeat: { color: '#3498db', xp: 30, r: 9, biome: 'water', weight: 8 },
+    lavaRock: { color: '#ff4500', xp: 40, r: 8, biome: 'volcano', weight: 10 },
+    iceCrystal: { color: '#d6eaf8', xp: 20, r: 7, biome: 'arctic', weight: 12 }
+};
+const ABILITIES = {
+    dash: { cd: 4.0, duration: 0.4, icon: '⚡' },
+    dive: { cd: 5.0, duration: 1.5, icon: '🌊' },
+    push: { cd: 6.0, duration: 0.1, range: 180, dmg: 15, icon: '💥' },
+    roar: { cd: 8.0, duration: 0.5, range: 300, dmg: 5, icon: '📢' },
+    fly: { cd: 10.0, duration: 3.0, icon: '🦅' },
+    grab: { cd: 8.0, duration: 1.5, range: 200, dmg: 25, icon: '🤝' }
+};
+const BIOMES = [
+    { type: 'land', x: 0, y: 0, w: WORLD_W, h: WORLD_H, color: '#27ae60' },
+    { type: 'water', x: 1800, y: 1800, r: 700, color: '#2980b9' },
+    { type: 'arctic', x: 0, y: 0, w: 1000, h: 1000, color: '#d0e8f0' },
+    { type: 'volcano', x: 2400, y: 400, r: 400, color: '#8e2a0c' }
+];
+function getBiomeAt(x, y) {
+    for (const b of BIOMES) {
+        if (b.type === 'land') continue;
+        if (b.r) { if (distSq(x, y, b.x, b.y) < b.r * b.r) return b.type; }
+        else if (b.w && b.h) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.type; }
+    }
+    return 'land';
+}
+class Entity {
+    constructor(type, x, y) {
+        this.type = type; this.x = x; this.y = y;
+        this.angle = 0; this.anim = rand(0, 10); this.dead = false;
+        this.effects = { stun: 0, slow: 0, burn: 0, poison: 0 };
+        this.cd = {}; this.dashing = 0; this.diving = 0; this.flying = 0;
+        this.tailBiteTimers = {};
+        this.applyStats(type); this.hp = this.maxHp; this.water = 100; this.invincible = 0;
+    }
+    applyStats(type) {
+        const d = ANIMALS[type];
+        this.name = d.name; this.emoji = d.emoji; this.radius = d.r; this.baseSpeed = d.speed;
+        this.maxHp = d.hp; this.tier = d.tier; this.habitat = d.habitat; this.color = d.color;
+        this.nextEvo = d.next; this.abilityKey = d.ability;
+    }
+    updateTimers(dt) {
+        if (this.dashing > 0) this.dashing -= dt;
+        if (this.diving > 0) this.diving -= dt;
+        if (this.flying > 0) this.flying -= dt;
+        if (this.invincible > 0) this.invincible -= dt;
+        for (let k in this.cd) if (this.cd[k] > 0) this.cd[k] -= dt;
+        for (let k in this.effects) if (this.effects[k] > 0) this.effects[k] -= dt;
+        if (this.effects.burn > 0) this.takeDamage(8 * dt, 'fire');
+        if (this.effects.poison > 0) this.takeDamage(5 * dt, 'poison');
+    }
+    getSpeedMult() {
+        let s = 1;
+        if (this.dashing > 0) s *= 1.8;
+        if (this.effects.slow > 0) s *= 0.5;
+        if (this.effects.stun > 0) s *= 0.1;
+        return s;
+    }
+    updateEnvironment(dt) {
+        const b = getBiomeAt(this.x, this.y);
+        if (this.habitat === 'land' && b === 'water') this.takeDamage(6 * dt, 'water');
+        if (this.habitat === 'water' && b !== 'water') this.takeDamage(6 * dt, 'land');
+        if (b === 'water') this.water = Math.min(100, this.water + 30 * dt);
+        else {
+            this.water -= 3 * dt;
+            if (this.water < 0) { this.water = 0; this.takeDamage(3 * dt, 'thirst'); }
+        }
+        if (this.habitat === 'land' && b === 'land') this.hp = Math.min(this.maxHp, this.hp + 2 * dt);
+        if (this.habitat === 'water' && b === 'water') this.hp = Math.min(this.maxHp, this.hp + 2 * dt);
+    }
+    takeDamage(amt, src) {
+        if (this.dead || this.invincible > 0) return;
+        this.hp -= amt;
+        if (this.hp <= 0) { this.hp = 0; this.die(src); }
+    }
+    die(src) { this.dead = true; if (this === player) showDeathScreen(src); }
+    addXP(amt) {
+        if (this.dead) return;
+        this.xp = (this.xp || 0) + amt;
+        while (this.nextEvo && this.xp >= ANIMALS[this.nextEvo].xp) {
+            this.type = this.nextEvo; this.applyStats(this.type); this.hp = this.maxHp; this.cd = {};
+            this.nextEvo = ANIMALS[this.type].next;
+            if (this === player) { showToast('🎉 تکامل! ' + this.name); Sound.playEvolve(); }
+        }
+    }
+    clamp() {
+        this.x = clamp(this.x, this.radius, WORLD_W - this.radius);
+        this.y = clamp(this.y, this.radius, WORLD_H - this.radius);
+    }
+}
+class Player extends Entity {
+    constructor() {
+        super('mouse', WORLD_W / 2, WORLD_H / 2 + 500);
+        this.xp = 0; this.kills = 0; this.isPlayer = true;
+    }
+    update(dt) {
+        if (this.dead) return;
+        this.updateTimers(dt); this.updateEnvironment(dt);
+        if (this.dead) return;
+        let dx = Input.joy.x, dy = Input.joy.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 0.1) {
+            const spd = this.baseSpeed * this.getSpeedMult() * 60;
+            this.x += (dx / len) * spd * dt; this.y += (dy / len) * spd * dt;
+            this.angle = Math.atan2(dy, dx); this.anim += dt * 10;
+        }
+        this.clamp();
+    }
+}
+class NPC extends Entity {
+    constructor(playerTier) {
+        let type = 'mouse';
+        if (Math.random() < 0.5) {
+            const t = ['mouse', 'rabbit', 'pig', 'deer', 'fox', 'lion', 'bear', 'dragon'];
+            const idx = clamp(playerTier + rand(-1, 1), 1, 8);
+            type = t[idx - 1] || 'mouse';
+        } else {
+            const t = ['shrimp', 'fish', 'shark', 'kraken'];
+            const idx = clamp(playerTier + rand(-1, 1), 1, 4);
+            type = t[idx - 1] || 'shrimp';
+        }
+        super(type, rand(100, WORLD_W - 100), rand(100, WORLD_H - 100));
+        let tries = 0;
+        while (this.habitat === 'water' && getBiomeAt(this.x, this.y) !== 'water' && tries < 20) {
+            this.x = rand(100, WORLD_W - 100); this.y = rand(100, WORLD_H - 100); tries++;
+        }
+        this.state = 'wander'; this.targetX = this.x; this.targetY = this.y; this.timer = 0;
+        this.xp = ANIMALS[type].xp;
+    }
+    update(dt, all) {
+        if (this.dead) return;
+        this.updateTimers(dt); this.updateEnvironment(dt);
+        if (this.dead) return;
+        let flee = null, fleeDist = Infinity, chase = null, chaseDist = Infinity;
+        for (const e of all) {
+            if (e === this || e.dead) continue;
+            const d = distSq(this.x, this.y, e.x, e.y);
+            if (d > 400 * 400) continue;
+            if (e.radius > this.radius * 1.15) {
+                if (d < fleeDist) { fleeDist = d; flee = e; }
+            } else if (this.radius > e.radius * 1.15) {
+                if (d < chaseDist) { chaseDist = d; chase = e; }
+            }
+        }
+        if (flee) {
+            this.state = 'flee'; this.targetX = this.x + (this.x - flee.x); this.targetY = this.y + (this.y - flee.y);
+        } else if (chase) {
+            this.state = 'chase'; this.targetX = chase.x; this.targetY = chase.y;
+        } else {
+            this.state = 'wander'; this.timer -= dt;
+            if (this.timer <= 0) {
+                this.timer = rand(2, 5);
+                this.targetX = clamp(this.x + rand(-300, 300), 50, WORLD_W - 50);
+                this.targetY = clamp(this.y + rand(-300, 300), 50, WORLD_H - 50);
+            }
+        }
+        const dx = this.targetX - this.x, dy = this.targetY - this.y, d = Math.hypot(dx, dy);
+        if (d > 5) {
+            const spd = this.baseSpeed * this.getSpeedMult() * 60 * 0.85;
+            this.x += (dx / d) * spd * dt; this.y += (dy / d) * spd * dt;
+            this.angle = Math.atan2(dy, dx); this.anim += dt * 10;
+        }
+        this.clamp();
+        for (let i = G.foods.length - 1; i >= 0; i--) {
+            const f = G.foods[i];
+            if (this.habitat === 'land' && f.biome === 'water') continue;
+            if (this.habitat === 'water' && f.biome !== 'water') continue;
+            if (distSq(this.x, this.y, f.x, f.y) < (this.radius + f.r) ** 2) {
+                this.addXP(f.xp); G.foods.splice(i, 1); spawnFood(); break;
+            }
+        }
+    }
+}
+function addParticle(x, y, color, count = 3) {
+    for (let i = 0; i < count; i++) G_particles.push({ x, y, vx: rand(-80, 80), vy: rand(-80, 80), life: 1.0, color, size: rand(2, 5) });
+}
+const Sound = {
+    ctx: null,
+    init() {
+        if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
+    },
+    play(freq, dur, type = 'sine', vol = 0.1) {
+        if (!this.ctx || this.ctx.state === 'suspended') return;
+        try {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(freq * 0.5, this.ctx.currentTime + dur);
+            g.gain.setValueAtTime(vol, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + dur);
+        } catch(e) {}
+    },
+    playEat() { this.play(880, 0.1, 'sine', 0.15); },
+    playHit() { this.play(120, 0.15, 'square', 0.2); },
+    playEvolve() {
+        if (!this.ctx) return;
+        [523, 659, 784].forEach((f, i) => { setTimeout(() => this.play(f, 0.2, 'sine', 0.15), i * 100); });
+    }
+};
+const Input = {
+    joy: { x: 0, y: 0 },
+    init() {
+        const jb = document.getElementById('joyBase'), jk = document.getElementById('joyKnob');
+        let activePointer = null;
+        jb.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); activePointer = e.pointerId; jb.setPointerCapture(e.pointerId);
+            Sound.init(); if (Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume();
+        });
+        jb.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== activePointer) return;
+            const rect = jb.getBoundingClientRect();
+            let dx = e.clientX - (rect.left + rect.width / 2), dy = e.clientY - (rect.top + rect.height / 2);
+            const max = rect.width / 2 - 10, d = Math.hypot(dx, dy);
+            if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+            jk.style.transform = `translate(${dx}px, ${dy}px)`;
+            this.joy.x = dx / max; this.joy.y = dy / max;
+        });
+        const resetJoy = (e) => {
+            if (e.pointerId !== activePointer) return;
+            activePointer = null; jk.style.transform = 'translate(0,0)'; this.joy.x = 0; this.joy.y = 0;
+        };
+        jb.addEventListener('pointerup', resetJoy);
+        jb.addEventListener('pointercancel', resetJoy);
+        jb.addEventListener('lostpointercapture', resetJoy);
+    }
+};
+function drawWorld() {
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    for (const b of BIOMES) {
+        if (b.type === 'land') continue;
+        ctx.fillStyle = b.color;
+        if (b.r) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
+}
+function drawEntities(list) {
+    for (const e of list) {
+        if (e.dead) continue;
+        if (e.x < camera.x - 200 || e.x > camera.x + VW + 200 || e.y < camera.y - 200 || e.y > camera.y + VH + 200) continue;
+        ctx.save(); ctx.translate(e.x, e.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath();
+        ctx.ellipse(0, e.radius * 0.5, e.radius * 1.1, e.radius * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+        const eyeOff = e.radius * 0.4;
+        ctx.fillStyle = '#fff'; ctx.beginPath();
+        ctx.arc(Math.cos(e.angle - 0.5) * eyeOff, Math.sin(e.angle - 0.5) * eyeOff, e.radius * 0.18, 0, Math.PI * 2);
+        ctx.arc(Math.cos(e.angle + 0.5) * eyeOff, Math.sin(e.angle + 0.5) * eyeOff, e.radius * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath();
+        ctx.arc(Math.cos(e.angle - 0.5) * eyeOff, Math.sin(e.angle - 0.5) * eyeOff, e.radius * 0.09, 0, Math.PI * 2);
+        ctx.arc(Math.cos(e.angle + 0.5) * eyeOff, Math.sin(e.angle + 0.5) * eyeOff, e.radius * 0.09, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${e.radius * 1.1}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = 0.3; ctx.fillText(e.emoji, 0, 0); ctx.globalAlpha = 1;
+        if (e.hp < e.maxHp) {
+            const w = e.radius * 2;
+            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(-w/2, -e.radius - 12, w, 6);
+            ctx.fillStyle = e.hp / e.maxHp > 0.5 ? '#2ecc71' : '#e74c3c';
+            ctx.fillRect(-w/2, -e.radius - 12, w * (e.hp / e.maxHp), 6);
+        }
+        ctx.restore();
+    }
+}
+function drawFood() {
+    for (const f of G.foods) {
+        if (f.x < camera.x - 50 || f.x > camera.x + VW + 50 || f.y < camera.y - 50 || f.y > camera.y + VH + 50) continue;
+        ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath();
+        ctx.arc(f.x - f.r*0.3, f.y - f.r*0.3, f.r*0.4, 0, Math.PI * 2); ctx.fill();
+    }
+}
+function drawParticles() {
+    for (const p of G_particles) {
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+}
+let player;
+let lastTime = 0;
+function initGame() {
+    G.over = false; G.time = 0; G.foods = []; G.npcs = []; G_particles = [];
+    player = new Player();
+    for (let i = 0; i < 150; i++) spawnFood();
+    for (let i = 0; i < 15; i++) G.npcs.push(new NPC(1));
+    camera.x = player.x - VW / 2; camera.y = player.y - VH / 2;
+}
+function spawnFood() {
+    const keys = Object.keys(FOOD_TYPES), type = keys[Math.floor(Math.random() * keys.length)], f = FOOD_TYPES[type];
+    let x, y, tries = 0;
+    do { x = rand(50, WORLD_W - 50); y = rand(50, WORLD_H - 50); tries++; }
+    while (getBiomeAt(x, y) !== f.biome && tries < 10);
+    if (tries >= 10) return;
+    G.foods.push({ x, y, r: f.r, color: f.color, xp: f.xp, biome: f.biome });
+}
+function checkCombat() {
+    const all = [player, ...G.npcs];
+    for (let i = 0; i < all.length; i++) {
+        const a = all[i]; if (a.dead) continue;
+        for (let j = i + 1; j < all.length; j++) {
+            const b = all[j]; if (b.dead) continue;
+            const dSq = distSq(a.x, a.y, b.x, b.y), touchDist = (a.radius + b.radius) * 0.85;
+            if (dSq < touchDist * touchDist) {
+                if (a.radius > b.radius * 1.15) {
+                    b.dead = true; a.addXP(Math.floor(b.radius * 3)); addParticle(b.x, b.y, b.color, 8);
+                    if (a === player) { player.kills++; Sound.playHit(); }
+                } else if (b.radius > a.radius * 1.15) {
+                    a.dead = true; b.addXP(Math.floor(a.radius * 3)); addParticle(a.x, a.y, a.color, 8);
+                    if (b === player) { player.kills++; Sound.playHit(); }
+                }
+            }
+        }
+    }
+    G.npcs = G.npcs.filter(n => !n.dead);
+}
+function updateHUD() {
+    if (!player) return;
+    document.getElementById('tierText').textContent = `${player.emoji} Tier ${player.tier} - ${player.name}`;
+    let xpPct = 0;
+    if (player.nextEvo) {
+        const nextXP = ANIMALS[player.nextEvo].xp, curXP = ANIMALS[player.type].xp;
+        xpPct = clamp(((player.xp - curXP) / (nextXP - curXP)) * 100, 0, 100);
+    } else xpPct = 100;
+    document.getElementById('xpFill').style.width = xpPct + '%';
+    document.getElementById('hpFill').style.width = clamp((player.hp / player.maxHp) * 100, 0, 100) + '%';
+    const waterPct = clamp(player.water, 0, 100);
+    document.getElementById('waterFill').style.width = waterPct + '%';
+    document.getElementById('waterIcon').textContent = waterPct < 30 ? '🔥' : '💧';
+    document.getElementById('statXp').textContent = Math.floor(player.xp);
+    document.getElementById('statKills').textContent = player.kills || 0;
+    document.getElementById('statBest').textContent = localStorage.getItem('mopeBest') || 0;
+    const btn = document.getElementById('btnAbility'), txt = document.getElementById('abilityText');
+    const cd = player.cd[player.abilityKey] || 0;
+    if (cd > 0) { txt.textContent = Math.ceil(cd); btn.style.opacity = '0.5'; }
+    else { txt.textContent = ABILITIES[player.abilityKey]?.icon || '⚡'; btn.style.opacity = '1'; }
+}
+function updateLeaderboard() {
+    const all = [player, ...G.npcs].filter(e => !e.dead);
+    all.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+    let html = '';
+    for (let i = 0; i < Math.min(5, all.length); i++) {
+        const e = all[i], isMe = e === player ? ' me' : '';
+        html += `<div class="lbEntry${isMe}"><span>${i+1}.${e.emoji}</span><span>${Math.floor(e.xp||0)}</span></div>`;
+    }
+    document.getElementById('leaderboard').innerHTML = html;
+}
+function updateMinimap() {
+    if (!player) return;
+    mmCtx.clearRect(0, 0, 160, 160);
+    const sx = 160 / WORLD_W, sy = 160 / WORLD_H;
+    for (const b of BIOMES) {
+        mmCtx.fillStyle = b.color;
+        if (b.r) { mmCtx.beginPath(); mmCtx.arc(b.x*sx, b.y*sy, b.r*sx, 0, Math.PI*2); mmCtx.fill(); }
+        else mmCtx.fillRect(b.x*sx, b.y*sy, b.w*sx, b.h*sy);
+    }
+    for (const n of G.npcs) {
+        if (n.dead) continue;
+        mmCtx.fillStyle = n.radius > player.radius ? '#e74c3c' : '#2ecc71';
+        mmCtx.fillRect(n.x*sx-1, n.y*sy-1, 2, 2);
+    }
+    if (!player.dead) {
+        mmCtx.fillStyle = '#fff'; mmCtx.beginPath(); mmCtx.arc(player.x*sx, player.y*sy, 3, 0, Math.PI*2); mmCtx.fill();
+    }
+}
+function gameLoop(now) {
+    requestAnimationFrame(gameLoop);
+    let dt = (now - lastTime) / 1000; lastTime = now;
+    if (dt > 0.1) dt = 0.1;
+    if (!G.paused && !G.over && player) {
+        G.time += dt; player.update(dt);
+        if (!player.dead) {
+            for (let i = G.foods.length - 1; i >= 0; i--) {
+                const f = G.foods[i];
+                if (player.habitat === 'land' && f.biome === 'water') continue;
+                if (player.habitat === 'water' && f.biome !== 'water') continue;
+                if (distSq(player.x, player.y, f.x, f.y) < (player.radius + f.r) ** 2) {
+                    player.addXP(f.xp); G.foods.splice(i, 1); spawnFood(); Sound.playEat(); addParticle(f.x, f.y, f.color, 3);
+                }
+            }
+        }
+        for (const n of G.npcs) n.update(dt, [player, ...G.npcs]);
+        G.npcTimer = (G.npcTimer || 0) - dt;
+        if (G.npcTimer <= 0 && G.npcs.length < MAX_NPCS) { G.npcs.push(new NPC(player.tier)); G.npcTimer = 2.0; }
+        checkCombat();
+        if (!player.dead) {
+            camera.x = player.x - VW/2; camera.y = player.y - VH/2;
+            camera.x = clamp(camera.x, 0, Math.max(0, WORLD_W - VW));
+            camera.y = clamp(camera.y, 0, Math.max(0, WORLD_H - VH));
+        }
+    }
+    ctx.fillStyle = '#0a0a15'; ctx.fillRect(0, 0, VW, VH);
+    ctx.save(); ctx.translate(-camera.x, -camera.y);
+    drawWorld(); drawFood(); drawEntities(G.npcs); drawEntities([player]); drawParticles();
+    ctx.restore();
+    updateHUD();
+    if (Math.floor(now / 500) !== Math.floor((now - dt*1000) / 500)) { updateLeaderboard(); updateMinimap(); }
+}
+function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1;
+    setTimeout(() => t.style.opacity = 0, 2000);
+}
+function showDeathScreen(reason) {
+    G.over = true;
+    let reasonText = 'شما مردید!';
+    if (typeof reason === 'string') {
+        if (reason === 'water') reasonText = 'شما در آب غرق شدید!';
+        else if (reason === 'land') reasonText = 'شما در خشکی خفه شدید!';
+        else if (reason === 'thirst') reasonText = 'از تشنگی مردید!';
+        else if (reason === 'fire') reasonText = 'در آتش سوختید!';
+        else if (reason === 'poison') reasonText = 'مسموم شدید!';
+    }
+    document.getElementById('deathReason').textContent = reasonText;
+    document.getElementById('deathScore').textContent = Math.floor(player.xp) + ' XP';
+    document.getElementById('deathOverlay').style.display = 'flex';
+    const best = parseInt(localStorage.getItem('mopeBest')) || 0;
+    if (player.xp > best) localStorage.setItem('mopeBest', Math.floor(player.xp));
+}
+document.getElementById('btnRestart').addEventListener('click', () => {
+    document.getElementById('deathOverlay').style.display = 'none'; initGame();
+});
+document.getElementById('btnAbility').addEventListener('pointerdown', () => {
+    if (!player || player.dead) return;
+    const key = player.abilityKey;
+    if (!key || (player.cd[key] || 0) > 0) return;
+    player.cd[key] = ABILITIES[key].cd;
+    if (key === 'dash') player.dashing = ABILITIES[key].duration;
+    if (key === 'dive') player.diving = ABILITIES[key].duration;
+    if (key === 'fly') player.flying = ABILITIES[key].duration;
+    if (key === 'push' || key === 'roar' || key === 'grab') {
+        for (const n of G.npcs) {
+            if (n.dead) continue;
+            if (distSq(player.x, player.y, n.x, n.y) < 200 * 200) {
+                n.takeDamage(ABILITIES[key].dmg || 10, 'ability'); n.effects.stun = 1.0; addParticle(n.x, n.y, '#fff', 5);
+            }
+        }
+    }
+    Sound.playHit();
+});
+document.getElementById('btnBoost').addEventListener('pointerdown', () => {
+    if (!player || player.dead || player.water < 5) return;
+    player.water -= 5; player.dashing = 0.5;
+});
+Input.init();
+initGame();
+lastTime = performance.now();
+requestAnimationFrame(gameLoop);
+</script>
 </body>
 </html>
