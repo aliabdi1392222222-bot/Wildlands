@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#14251d">
+  <meta name="description" content="وحشی‌زار؛ یک بازی بقای حیوانات در طبیعت. غذا پیدا کن، رشد کن و زنده بمان.">
   <title>وحشی‌زار | بازی بقا</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,12 +16,14 @@
       <div class="stats">
         <div class="stat"><span>سطح</span><b id="level">۱</b></div>
         <div class="stat xp"><span>تجربه</span><b id="xp">۰ / ۲۰</b><i><em id="xpbar"></em></i></div>
+        <div class="stat"><span>سلامتی</span><b id="health">۱۰۰٪</b></div>
         <div class="stat water"><span>آب</span><b id="water">۱۰۰٪</b></div>
+        <button class="pause-btn" id="pause" aria-label="توقف بازی">Ⅱ</button>
       </div>
     </header>
-    <div class="hint" id="hint">برای حرکت، دسته لمسی را بکش؛ غذاهای کوچک‌تر را بخور و رشد کن.</div>
+    <div class="hint" id="hint">با دسته لمسی حرکت کن؛ خوراکی‌ها را جمع کن و از شکارچی‌های قوی‌تر دوری کن.</div>
     <div class="bottom-ui">
-      <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+      <div class="joystick" id="joystick" aria-label="دسته حرکت"><div class="stick" id="stick"></div></div>
       <div class="right-controls">
         <div class="ability" id="boost"><b>⚡</b><small>شتاب</small></div>
         <div class="ability drink" id="drink"><b>💧</b><small>نوشیدن</small></div>
@@ -28,6 +31,8 @@
     </div>
     <div class="levelup" id="levelup"><div class="panel"><div class="trophy">✦</div><h2>تکامل!</h2><p id="evolution">به مرحله بعد رسیدی.</p><button id="continue">ادامه بازی</button></div></div>
     <div class="start" id="start"><div class="start-card"><div class="logo">🌿</div><h1>وحشی‌زار</h1><p>در طبیعت زنده بمان، غذا پیدا کن، رشد کن و به شکارچی قدرتمندتری تبدیل شو.</p><button id="play">شروع بازی</button><small>بهتر است گوشی را افقی نگه داری.</small></div></div>
+    <div class="pause-layer" id="pauseLayer"><div class="panel"><h2>بازی متوقف شد</h2><p>هر وقت آماده بودی ادامه بده.</p><button id="resume">ادامه بازی</button></div></div>
+    <div class="pause-layer" id="gameover"><div class="panel"><div class="trophy">✦</div><h2>پایان بقا</h2><p id="finalScore">این بار چقدر دوام آوردی؟</p><button id="restartEnd">شروع دوباره</button></div></div>
     <div class="toast" id="toast"></div>
   </main>
   <script src="game.js"></script>
