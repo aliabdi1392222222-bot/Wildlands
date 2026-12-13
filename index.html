@@ -176,18 +176,23 @@ class Entity {
     }
     updateEnvironment(dt) {
         const b = getBiomeAt(this.x, this.y);
-        if (this.habitat === 'land' && b === 'water') this.takeDamage(6 * dt, 'water');
-        if (this.habitat === 'water' && b !== 'water') this.takeDamage(6 * dt, 'land');
-        if (b === 'water') this.water = Math.min(100, this.water + 30 * dt);
-        else {
-            this.water -= 3 * dt;
-            if (this.water < 0) { this.water = 0; this.takeDamage(3 * dt, 'thirst'); }
+        if (this.flying <= 0) {
+            if (this.habitat === 'land' && b === 'water') this.takeDamage(6 * dt, 'water');
+            if (this.habitat === 'water' && b !== 'water') this.takeDamage(6 * dt, 'land');
+            if (b === 'water') this.water = Math.min(100, this.water + 30 * dt);
+            else {
+                this.water -= 3 * dt;
+                if (this.water < 0) {
+                    this.water = 0;
+                    this.takeDamage(3 * dt, 'thirst');
+                }
+            }
         }
         if (this.habitat === 'land' && b === 'land') this.hp = Math.min(this.maxHp, this.hp + 2 * dt);
         if (this.habitat === 'water' && b === 'water') this.hp = Math.min(this.maxHp, this.hp + 2 * dt);
     }
     takeDamage(amt, src) {
-        if (this.dead || this.invincible > 0) return;
+        if (this.dead || this.invincible > 0 || this.diving > 0) return;
         this.hp -= amt;
         if (this.hp <= 0) { this.hp = 0; this.die(src); }
     }
@@ -208,7 +213,7 @@ class Entity {
 }
 class Player extends Entity {
     constructor() {
-        super('mouse', WORLD_W / 2, WORLD_H / 2 + 500);
+        super('mouse', WORLD_W / 2, WORLD_H / 2 - 500);
         this.xp = 0; this.kills = 0; this.isPlayer = true;
     }
     update(dt) {
@@ -228,14 +233,18 @@ class Player extends Entity {
 class NPC extends Entity {
     constructor(playerTier) {
         let type = 'mouse';
+        const targetTier = clamp(Math.round(playerTier + rand(-1, 1)), 1, 8);
         if (Math.random() < 0.5) {
             const t = ['mouse', 'rabbit', 'pig', 'deer', 'fox', 'lion', 'bear', 'dragon'];
-            const idx = clamp(playerTier + rand(-1, 1), 1, 8);
-            type = t[idx - 1] || 'mouse';
+            type = t[targetTier - 1] || 'mouse';
         } else {
             const t = ['shrimp', 'fish', 'shark', 'kraken'];
-            const idx = clamp(playerTier + rand(-1, 1), 1, 4);
-            type = t[idx - 1] || 'shrimp';
+            const aquaticTiers = [1, 2, 5, 8];
+            let bestIndex = 0;
+            for (let i = 1; i < aquaticTiers.length; i++) {
+                if (Math.abs(aquaticTiers[i] - targetTier) < Math.abs(aquaticTiers[bestIndex] - targetTier)) bestIndex = i;
+            }
+            type = t[bestIndex] || 'shrimp';
         }
         super(type, rand(100, WORLD_W - 100), rand(100, WORLD_H - 100));
         let tries = 0;
@@ -386,6 +395,15 @@ function drawFood() {
         ctx.arc(f.x - f.r*0.3, f.y - f.r*0.3, f.r*0.4, 0, Math.PI * 2); ctx.fill();
     }
 }
+function updateParticles(dt) {
+    for (let i = G_particles.length - 1; i >= 0; i--) {
+        const p = G_particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.life <= 0) G_particles.splice(i, 1);
+    }
+}
 function drawParticles() {
     for (const p of G_particles) {
         ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
@@ -404,9 +422,17 @@ function initGame() {
 function spawnFood() {
     const keys = Object.keys(FOOD_TYPES), type = keys[Math.floor(Math.random() * keys.length)], f = FOOD_TYPES[type];
     let x, y, tries = 0;
-    do { x = rand(50, WORLD_W - 50); y = rand(50, WORLD_H - 50); tries++; }
-    while (getBiomeAt(x, y) !== f.biome && tries < 10);
-    if (tries >= 10) return;
+    let validPosition = false;
+    while (tries < 10) {
+        x = rand(50, WORLD_W - 50);
+        y = rand(50, WORLD_H - 50);
+        tries++;
+        if (getBiomeAt(x, y) === f.biome) {
+            validPosition = true;
+            break;
+        }
+    }
+    if (!validPosition) return;
     G.foods.push({ x, y, r: f.r, color: f.color, xp: f.xp, biome: f.biome });
 }
 function checkCombat() {
@@ -418,10 +444,16 @@ function checkCombat() {
             const dSq = distSq(a.x, a.y, b.x, b.y), touchDist = (a.radius + b.radius) * 0.85;
             if (dSq < touchDist * touchDist) {
                 if (a.radius > b.radius * 1.15) {
-                    b.dead = true; a.addXP(Math.floor(b.radius * 3)); addParticle(b.x, b.y, b.color, 8);
+                    if (b === player) b.die('combat');
+                    else b.dead = true;
+                    a.addXP(Math.floor(b.radius * 3));
+                    addParticle(b.x, b.y, b.color, 8);
                     if (a === player) { player.kills++; Sound.playHit(); }
                 } else if (b.radius > a.radius * 1.15) {
-                    a.dead = true; b.addXP(Math.floor(a.radius * 3)); addParticle(a.x, a.y, a.color, 8);
+                    if (a === player) a.die('combat');
+                    else a.dead = true;
+                    b.addXP(Math.floor(a.radius * 3));
+                    addParticle(a.x, a.y, a.color, 8);
                     if (b === player) { player.kills++; Sound.playHit(); }
                 }
             }
@@ -498,6 +530,7 @@ function gameLoop(now) {
         G.npcTimer = (G.npcTimer || 0) - dt;
         if (G.npcTimer <= 0 && G.npcs.length < MAX_NPCS) { G.npcs.push(new NPC(player.tier)); G.npcTimer = 2.0; }
         checkCombat();
+        updateParticles(dt);
         if (!player.dead) {
             camera.x = player.x - VW/2; camera.y = player.y - VH/2;
             camera.x = clamp(camera.x, 0, Math.max(0, WORLD_W - VW));
@@ -543,11 +576,35 @@ document.getElementById('btnAbility').addEventListener('pointerdown', () => {
     if (key === 'dive') player.diving = ABILITIES[key].duration;
     if (key === 'fly') player.flying = ABILITIES[key].duration;
     if (key === 'push' || key === 'roar' || key === 'grab') {
+        const ability = ABILITIES[key];
+        let nearest = null;
+        let nearestDist = Infinity;
         for (const n of G.npcs) {
             if (n.dead) continue;
-            if (distSq(player.x, player.y, n.x, n.y) < 200 * 200) {
-                n.takeDamage(ABILITIES[key].dmg || 10, 'ability'); n.effects.stun = 1.0; addParticle(n.x, n.y, '#fff', 5);
+            const d = distSq(player.x, player.y, n.x, n.y);
+            if (d > ability.range * ability.range) continue;
+            if (key === 'grab') {
+                if (d < nearestDist) {
+                    nearest = n;
+                    nearestDist = d;
+                }
+                continue;
             }
+            n.takeDamage(ability.dmg, 'ability');
+            if (key === 'push') {
+                const angle = Math.atan2(n.y - player.y, n.x - player.x);
+                n.x += Math.cos(angle) * 90;
+                n.y += Math.sin(angle) * 90;
+                n.clamp();
+            } else {
+                n.effects.stun = Math.max(n.effects.stun, ability.duration);
+            }
+            addParticle(n.x, n.y, '#fff', 5);
+        }
+        if (key === 'grab' && nearest) {
+            nearest.takeDamage(ability.dmg, 'ability');
+            nearest.effects.slow = Math.max(nearest.effects.slow, ability.duration);
+            addParticle(nearest.x, nearest.y, '#fff', 8);
         }
     }
     Sound.playHit();
