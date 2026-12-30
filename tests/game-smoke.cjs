@@ -12,11 +12,13 @@ const canvasMethods = new Set([
   "clearRect", "fillRect", "strokeRect", "beginPath", "closePath", "moveTo",
   "lineTo", "quadraticCurveTo", "bezierCurveTo", "arc", "ellipse", "fill",
   "stroke", "save", "restore", "translate", "scale", "rotate", "setLineDash",
-  "fillText"
+  "fillText", "createRadialGradient", "createLinearGradient"
 ]);
+const gradientMock = { addColorStop() {} };
 const canvasContext = new Proxy({ globalAlpha: 1 }, {
   get(target, key) {
     if (key in target) return target[key];
+    if (key === "createRadialGradient" || key === "createLinearGradient") return () => gradientMock;
     return canvasMethods.has(String(key)) ? () => {} : undefined;
   },
   set(target, key, value) {
@@ -96,6 +98,21 @@ const state = () => api.getState();
 
 api.clearProgress();
 api.start();
+// Exercise the upgraded Canvas renderer, including every projectile skin.
+state().bullets.push(...["cross", "star", "shard", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
+  x: 230 + i * 42, y: 390, vx: 1, vy: -1, color: "#ff9b43", r: 8, age: i * 8, kind
+})));
+state().beams.push({ x: 310, y: 410, orientation: "v", warning: 0, duration: 20 });
+state().beams.push({ x: 0, y: 430, orientation: "h", warning: 10, duration: 20 });
+state().bombs.push({ x: 500, y: 420, vy: 2, r: 9, mode: "fall", timer: 0 });
+state().telegraphs.push({ type: "circle", x: 450, y: 420, r: 50, time: 20, done: false });
+state().pickups.push({ x: 370, y: 430, heal: 4, color: "#6aff9d", life: 90, r: 9, kind: "flower" });
+api.render();
+state().bullets.length = 0;
+state().beams.length = 0;
+state().bombs.length = 0;
+state().telegraphs.length = 0;
+state().pickups.length = 0;
 state().bossHp = 0;
 api.beginReload();
 assert.equal(state().mode, "retreat", "boss defeat must begin the retreat animation");
@@ -126,12 +143,14 @@ for (let death = 2; death <= 3; death++) {
     assert.equal(state().mode, "storyReload");
   } else {
     assert.equal(state().mode, "soulRescue", "three save-loop deaths must trigger the six souls");
+api.render();
   }
 }
 assert.equal(state().story.preDeaths, 3);
 ticks(165);
 assert.equal(state().mode, "fightSelect", "the soul rescue must reveal the central FIGHT action");
 assert.equal(elements.get("centerFight").classList.contains("hidden"), false);
+api.render();
 
 state().bossHp = 1;
 api.fight();
@@ -143,12 +162,14 @@ for (let death = 1; death <= 3; death++) {
   ticks(151);
   if (death < 3) assert.equal(state().mode, "lockedDeath");
   else assert.equal(state().mode, "finalSouls", "three no-save deaths must trigger the final soul attack");
+  if (death === 3) api.render();
   assert.equal(state().bossHp, 0, "post-fight deaths must never reload the boss HP");
 }
 ticks(165);
 assert.equal(state().mode, "flowey", "final soul animation must leave ordinary Flowey");
 assert.equal(state().playerLocked, false);
 assert.equal(state().hp, state().maxHp);
+api.render();
 assert.equal(localStorageMock.getItem("omegaFloweyProgress_v3"), null,
   "the no-save sequence must not write a new save");
 
@@ -157,7 +178,9 @@ ticks(25);
 assert.ok(state().floweyVisual.y < 185, "Flowey must physically step back");
 assert.ok(state().floweyVisual.scale < 1, "Flowey must visibly move farther away");
 assert.ok(state().floweyVisual.smile < 0.5, "Flowey's smile must fade");
+api.render();
 
 console.log("PASS: inline JavaScript parsed and ran in the mocked browser.");
 console.log("PASS: retreat, 3 save reload/death loops, soul rescue, central FIGHT,");
 console.log("      3 no-save death loops, final soul exit, mobile lock, and Flowey mercy animation.");
+console.log("PASS: detailed Canvas character, soul, heart, beam, pickup, and projectile rendering paths.");
