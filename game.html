@@ -748,7 +748,7 @@ function drawBoss(){
  }
  // six eye pods
  for(let i=0;i<6;i++){
-  const p=tubePoints[i];
+  const p=tubePoints[i],s=SOULS[i];
   ctx.save();ctx.fillStyle="#27232d";ctx.strokeStyle="#8b808b";ctx.lineWidth=4;
   ctx.beginPath();ctx.ellipse(p[0],p[1]+bob,27,20,0,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.fillStyle="#e4d9cb";ctx.beginPath();ctx.ellipse(p[0],p[1]+bob,17,14,0,0,Math.PI*2);ctx.fill();
