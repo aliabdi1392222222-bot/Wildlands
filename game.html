@@ -2,481 +2,977 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#07050a">
-<title>OMEGA FLOWEY - نبرد نهایی</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050407">
+<title>Omega Flowey - Final Encounter</title>
 <style>
+:root{color-scheme:dark;--ink:#08060a;--panel:#151018;--line:#827582;--gold:#ffe16b;--red:#ff315f;--green:#6aff9d}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#07050a;color:#f7f1f5;font-family:Tahoma,Arial,sans-serif}
-body{padding:8px;touch-action:manipulation}
-main{max-width:920px;margin:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-h1{font-size:clamp(20px,5vw,32px);margin:3px 0;color:#ff557f;text-shadow:0 0 16px #a31a4c}
-.sub{font-size:10px;color:#bdaebb;margin:0}
-button{font:inherit;color:#fff;background:#211a27;border:2px solid #766174;border-radius:5px;padding:9px 11px;cursor:pointer;touch-action:none}
-button:active{filter:brightness(1.45);transform:scale(.97)}
-button:disabled{opacity:.38;filter:grayscale(1);cursor:not-allowed}
-#pause{min-width:66px}
-.hud{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:7px 0 8px}
-.stat{font-size:11px;display:grid;grid-template-columns:1fr auto;gap:5px}
-.stat b{direction:ltr}
-.meter{height:11px;background:#302a32;border:1px solid #71616d;grid-column:1/-1;overflow:hidden}
-.meter i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#c9a83e,#fff06a);transition:width .1s}
-#bossBar i{background:linear-gradient(90deg,#ad194f,#ff5b84)}
-.souls{display:flex;gap:7px;justify-content:center;align-items:center;margin:5px 0 8px;min-height:20px}
-.soul{width:12px;height:12px;transform:rotate(45deg);border:1px solid #aaa;opacity:.35;background:#555}
-.soul.saved{opacity:1;box-shadow:0 0 9px currentColor}
-.soul.current{opacity:1;outline:2px solid white;outline-offset:3px}
-.screen{position:relative;border:2px solid #777;border-radius:2px;overflow:hidden;background:#050407}
+html,body{margin:0;min-height:100%;background:#050407;color:#f8f2f7;font-family:Tahoma,Arial,sans-serif;overscroll-behavior:none}
+body{padding:max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+button{font:inherit;color:#fff;background:#211b27;border:2px solid #776776;border-radius:5px;padding:9px 12px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:active{filter:brightness(1.35);transform:scale(.97)}
+button:disabled{opacity:.34;filter:grayscale(1);cursor:default;transform:none}
+main{width:min(100%,900px);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+h1{font-size:clamp(19px,4.6vw,30px);margin:2px 0;color:#ff5a84;letter-spacing:1px;text-shadow:0 0 14px #c22355}
+.subtitle{font-size:10px;color:#bbaeb9;margin:0}
+#pause{min-width:67px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:5px 0}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:11px;color:#e5dce5}
+.stat b{direction:ltr;font-variant-numeric:tabular-nums}
+.meter{height:11px;background:#302a33;border:1px solid #716572;grid-column:1/-1;overflow:hidden}
+.meter i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#bd9b37,#fff078);transition:width .1s linear}
+#bossBar i{background:linear-gradient(90deg,#a81b4d,#ff5c85)}
+.soul-row{display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 8px;min-height:18px}
+.soul-chip{width:11px;height:11px;border-radius:2px;transform:rotate(45deg);opacity:.25;border:1px solid #ddd;transition:opacity .2s,box-shadow .2s}
+.soul-chip.saved{opacity:1;box-shadow:0 0 9px currentColor}
+.soul-chip.current{opacity:1;outline:2px solid #fff;outline-offset:3px}
+.screen{position:relative;border:2px solid #777;border-radius:2px;overflow:hidden;background:#050407;box-shadow:0 8px 28px #0009}
 canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
-#dialog{position:absolute;z-index:2;left:50%;top:7px;transform:translateX(-50%);max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#08060bdd;border:1px solid #806b7e;padding:7px 12px;font-size:11px;pointer-events:none}
-#overlay{position:absolute;inset:0;z-index:3;background:#000d;display:grid;place-items:center;padding:12px}
+#dialog{position:absolute;z-index:2;left:50%;top:6px;transform:translateX(-50%);max-width:94%;padding:7px 11px;background:#080609e8;border:1px solid #80717d;color:#f6edf4;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#overlay{position:absolute;z-index:4;inset:0;background:#000d;display:grid;place-items:center;padding:12px}
 #overlay.hidden{display:none}
-.panel{width:min(100%,420px);background:#0b080e;border:2px solid #e8dce5;padding:17px;text-align:center;box-shadow:0 0 28px #992b5d}
-.panel h2{color:#ffe36b;margin:8px}
-.panel p{font-size:13px;line-height:1.9;color:#e0d5df}
-.primary{background:#8f204b;border-color:#ff8baa;font-weight:bold;padding:12px 28px}
-.controls{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:690px;margin:10px auto 5px}
-.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,38px);gap:3px;flex:0 0 auto}
-.dpad button{padding:2px;font-size:17px}
-.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
-.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.actions button{font-size:11px;min-width:65px;padding:11px 6px}
-#fight{border-color:#f4a15a;color:#ffbd68}
-#act{border-color:#e6c85e;color:#ffe16b}
-#act.ready{background:#716019;box-shadow:0 0 14px #ffe36b}
-#item{border-color:#63c68b;color:#8af0b0}
-#mercy{border-color:#8ec8f5;color:#a8d9ff}
-.note{text-align:center;color:#a99da9;font-size:10px;line-height:1.8;margin:6px}
-@media(max-width:430px){body{padding:5px}.hud{gap:6px}.stat{font-size:10px}.controls{gap:3px}.dpad{transform:scale(.9);transform-origin:left center;margin-right:-8px}.actions{gap:4px}.actions button{min-width:56px;font-size:10px;padding:10px 4px}#dialog{font-size:9px;top:5px}}
+.panel{width:min(100%,420px);padding:17px 18px;text-align:center;background:linear-gradient(145deg,#1e1721,#08070b);border:2px solid #d8cbd6;box-shadow:0 0 25px #9b2858}
+.panel h2{font-size:clamp(19px,4vw,27px);color:var(--gold);margin:7px 0}
+.panel p{font-size:12px;line-height:1.9;color:#e1d7e0;margin:8px 0 14px}
+.panel small{color:#c2aebe;font-size:10px}
+.primary{background:#8c214c;border-color:#ff91b4;font-weight:bold;padding:11px 27px}
+.control-row{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:690px;margin:10px auto 5px;direction:ltr}
+.joystick-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto}
+.joystick-label{font-size:9px;color:#aa9eaa;direction:rtl}
+#joystick{position:relative;width:116px;height:116px;border-radius:50%;border:2px solid #857386;background:radial-gradient(circle,#2b2430 0%,#17131c 62%,#0a080e 100%);box-shadow:inset 0 0 16px #000b,0 4px 12px #0008;touch-action:none;user-select:none}
+#joystick:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#c4b7c6;transform:translate(-50%,-50%)}
+#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#b5a8ba,#55475e 72%,#28202e);border:2px solid #c1b4c4;box-shadow:0 3px 10px #000b;pointer-events:none}
+.action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:0}
+.action-label{font-size:9px;color:#aa9eaa}
+.actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.actions button{min-width:85px;padding:13px 10px;font-size:12px;font-weight:bold;letter-spacing:.3px}
+#fight{border-color:#e3a35d;color:#ffd080;background:#342017}
+#act{border-color:#e5d16a;color:#ffe773;background:#29230f}
+#act.ready{background:#65520d;box-shadow:0 0 15px #ffe16b}
+#mercy{border-color:#91c9ff;color:#b7dcff;background:#142333}
+.note{text-align:center;color:#a89da8;font-size:9px;line-height:1.7;margin:5px}
+@media(max-width:430px){
+ body{padding:4px}
+ header{margin-bottom:4px}
+ .hud{gap:6px}
+ .stat{font-size:10px}
+ .soul-row{gap:10px;margin:5px 0}
+ #dialog{font-size:9px;top:4px}
+ .control-row{gap:5px;margin-top:8px}
+ #joystick{width:106px;height:106px}
+ #stick{width:45px;height:45px}
+ .actions{gap:5px}
+ .actions button{min-width:76px;padding:12px 8px;font-size:11px}
+}
+@media(max-width:350px){
+ #joystick{width:94px;height:94px}
+ #stick{width:40px;height:40px}
+ .actions button{min-width:66px;padding:11px 5px;font-size:10px}
+}
 </style>
 </head>
 <body>
 <main>
-<header><div><p class="sub">نبرد الهام‌گرفته از Undertale</p><h1>OMEGA FLOWEY</h1></div><button id="pause">توقف</button></header>
+<header>
+ <div><p class="subtitle">نبرد نهایی • نسخه مستقل موبایل</p><h1>OMEGA FLOWEY</h1></div>
+ <button id="pause" type="button">توقف</button>
+</header>
 <section class="hud">
-<div class="stat"><span>سلامت قلب</span><b id="hpText">50 / 50</b><div class="meter"><i id="hpBar"></i></div></div>
-<div class="stat"><span>سلامت فلاوی</span><b id="bossText">100%</b><div class="meter" id="bossBar"><i></i></div></div>
+ <div class="stat"><span>سلامت قلب</span><b id="hpText">50 / 50</b><div class="meter"><i id="hpBar"></i></div></div>
+ <div class="stat"><span>سلامت فلاوی</span><b id="bossText">9950</b><div class="meter" id="bossMeter"><i id="bossBar"></i></div></div>
 </section>
-<div class="souls" id="souls" aria-label="شش روح انسانی">
-<span class="soul" title="آبی روشن"></span><span class="soul" title="نارنجی"></span><span class="soul" title="آبی"></span><span class="soul" title="بنفش"></span><span class="soul" title="سبز"></span><span class="soul" title="زرد"></span>
+<div class="soul-row" id="soulRow" aria-label="شش روح انسانی">
+ <span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span>
 </div>
 <section class="screen">
-<canvas id="game" width="800" height="600"></canvas>
-<div id="dialog">شش روح درون فلاوی زندانی‌اند...</div>
-<div id="overlay"><div class="panel"><small>THE END OF YOUR JOURNEY</small><h2 id="title">امگا فلاوی</h2><p id="desc">از حمله‌های فلاوی جاخالی بده. در مرحله‌های روح، پس از ظاهرشدن ACT آن را بزن تا از روح کمک بگیری. بعد از نجات هر شش روح، با FIGHT هسته را شکست بده.</p><button class="primary" id="start">شروع نبرد</button></div></div>
+ <canvas id="game" width="800" height="600" aria-label="میدان نبرد امگا فلاوی"></canvas>
+ <div id="dialog">شش روح درون لوله‌های فلاوی زندانی‌اند...</div>
+ <div id="overlay"><div class="panel">
+  <small>THE END OF YOUR JOURNEY</small>
+  <h2 id="overlayTitle">امگا فلاوی</h2>
+  <p id="overlayText">با جوی‌استیک حرکت کن و از حمله‌ها جاخالی بده. هنگام ظاهرشدن ACT، از روح کمک بخواه. پس از آزادکردن هر شش روح، در مرحله پایانی با FIGHT به فلاوی ضربه بزن.</p>
+  <button class="primary" id="start">شروع نبرد</button>
+ </div></div>
 </section>
-<section class="controls">
-<div class="dpad">
-<button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button>
-</div>
-<div class="actions">
-<button id="fight">FIGHT</button><button id="act">ACT</button><button id="item">ITEM ×3</button><button id="mercy">MERCY</button>
-</div>
+<section class="control-row">
+ <div class="joystick-wrap">
+  <div id="joystick" aria-label="جوی‌استیک حرکت"><div id="stick"></div></div>
+  <span class="joystick-label">حرکت</span>
+ </div>
+ <div class="action-wrap">
+  <span class="action-label">فرمان‌ها</span>
+  <div class="actions">
+   <button id="fight" type="button">FIGHT</button>
+   <button id="act" type="button">ACT</button>
+   <button id="mercy" type="button">MERCY</button>
+  </div>
+ </div>
 </section>
-<p class="note">حرکت: دکمه‌ها یا کلیدهای جهت‌دار • حمله: Space • درمان: H • توقف: P</p>
+<p class="note">جوی‌استیک یا کلیدهای جهت‌دار برای حرکت • Space: حمله • Enter: ACT • P: توقف</p>
 </main>
 <script>
 (()=>{
 "use strict";
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+const canvas=$("game"),ctx=canvas.getContext("2d",{alpha:false});
 const W=800,H=600;
-const arena={x:150,y:270,w:500,h:292};
+const arena={x:145,y:275,w:510,h:285};
+const SOULS=[
+ {name:"آبی روشن",color:"#75e3ff",item:"بانداژ درمانی"},
+ {name:"نارنجی",color:"#ff9e43",item:"دستکش درمانی"},
+ {name:"آبی",color:"#6396ff",item:"نت موسیقی"},
+ {name:"بنفش",color:"#c28aff",item:"واژه امید"},
+ {name:"سبز",color:"#76e98b",item:"غذای درمانی"},
+ {name:"زرد",color:"#ffe66a",item:"گل درمانی"}
+];
+const SAVE_KEY="omegaFloweyProgress_v3";
 const held={up:false,down:false,left:false,right:false};
 const keys=Object.create(null);
-const soulColors=["#73dcff","#ff9b43","#467dff","#c28cff","#70ed87","#fff06a"];
-let game;
-const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-const rand=(min,max)=>min+Math.random()*(max-min);
-function say(text){$("dialog").textContent=text}
-function makeState(){
- return {active:false,paused:false,ended:false,mode:"battle",frame:0,hp:50,maxHp:50,boss:100,heals:3,saved:0,phase:1,
-  patternClock:0,patternCount:0,soulClock:0,actReady:false,invuln:0,open:0,attackFlash:0,score:0,
-  bullets:[],beams:[],bombs:[],pickups:[],particles:[],banner:"",bannerTime:0,saveFake:0,
-  player:{x:400,y:475,r:10,speed:4.2}};
+const joystick={x:0,y:0,pointer:null};
+let game=null,lastTime=0,accumulator=0,rafId=0;
+const STEP=1000/60;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function loadProgress(){
+ try{const n=Number(localStorage.getItem(SAVE_KEY)||0);return Number.isFinite(n)?clamp(Math.floor(n),0,6):0}
+ catch(_){return 0}
 }
-function updateHud(){
+function saveProgress(){
+ try{localStorage.setItem(SAVE_KEY,String(game.savedSouls));return true}
+ catch(_){return false}
+}
+function say(t){$("dialog").textContent=t}
+function setOverlay(title,text,button="شروع دوباره"){
+ $("overlayTitle").textContent=title;$("overlayText").textContent=text;$("start").textContent=button;$("overlay").classList.remove("hidden");
+}
+function refreshHUD(){
  $("hpText").textContent=Math.ceil(game.hp)+" / "+game.maxHp;
- $("hpBar").style.width=(100*game.hp/game.maxHp)+"%";
- $("bossText").textContent=Math.ceil(game.boss)+"%";
- $("bossBar").firstElementChild.style.width=game.boss+"%";
- $("item").textContent="ITEM ×"+game.heals;
- $("act").disabled=game.mode!=="soul"||!game.actReady||game.paused||game.ended;
- $("act").classList.toggle("ready",game.mode==="soul"&&game.actReady&&!game.paused);
- Array.from($("souls").children).forEach((el,i)=>{
-  el.classList.toggle("saved",i<game.saved);
-  el.classList.toggle("current",game.mode==="soul"&&i===game.saved);
-  el.style.color=soulColors[i];el.style.background=i<game.saved?soulColors[i]:"#555";
- });
+ $("hpBar").style.width=clamp(game.hp/game.maxHp*100,0,100)+"%";
+ $("bossText").textContent=Math.ceil(game.bossHp);
+ $("bossBar").style.width=clamp(game.bossHp/game.bossMax*100,0,100)+"%";
+ const chips=$("soulRow").children;
+ for(let i=0;i<6;i++){
+  chips[i].classList.toggle("saved",i<game.savedSouls);
+  chips[i].classList.toggle("current",game.mode==="soul"&&i===game.savedSouls);
+  chips[i].style.background=i<game.savedSouls?SOULS[i].color:"#403944";
+  chips[i].style.color=SOULS[i].color;
+ }
+ $("fight").disabled=!(game.mode==="final"||game.mode==="flowey");
+ $("act").disabled=!(game.actReady&&(game.mode==="soul"||game.mode==="call"));
+ $("act").classList.toggle("ready",game.actReady&&(game.mode==="soul"||game.mode==="call"));
+ $("mercy").disabled=game.mode!=="flowey";
+ $("mercy").style.display=game.mode==="flowey"?"inline-block":"none";
+ $("fight").textContent=game.mode==="flowey"?"FIGHT":"FIGHT";
+ $("act").textContent=game.mode==="call"?"CALL":"ACT";
 }
-function reset(){
- game=makeState();
- $("overlay").classList.remove("hidden");
- $("title").textContent="امگا فلاوی";
- $("desc").textContent="از حمله‌های فلاوی جاخالی بده. در مرحله‌های روح، پس از ظاهرشدن ACT آن را بزن تا از روح کمک بگیری. بعد از نجات هر شش روح، با FIGHT هسته را شکست بده.";
- $("start").textContent="شروع نبرد";$("pause").textContent="توقف";
- say("شش روح درون فلاوی زندانی‌اند...");
- updateHud();draw();
+function createState(){
+ return {
+  mode:"intro",active:false,paused:false,ended:false,frame:0,
+  hp:50,maxHp:50,bossHp:9950,bossMax:9950,savedSouls:loadProgress(),
+  phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,
+  soulClock:0,soulWaveClock:0,actReady:false,rewardClock:0,
+  invuln:0,score:0,banner:"",bannerTime:0,flash:0,
+  finalClock:0,finalAttackClock:0,finalHealClock:0,damageStep:0,
+  timing:{active:false,position:0,direction:1,speed:2.25},
+  reload:{step:0,clock:0,ring:[],called:false},
+  mercyCount:0,
+  bullets:[],beams:[],bombs:[],telegraphs:[],pickups:[],particles:[],wordGates:[],
+  player:{x:400,y:470,r:9,speed:4.3}
+ };
 }
-function start(){
- if(game.ended)reset();
+function resetBattle(){
+ const progress=loadProgress();
+ game=createState();game.savedSouls=progress;game.phase=Math.min(6,progress+1);
+ game.mode="intro";game.active=false;game.bullets=[];game.beams=[];game.bombs=[];game.pickups=[];game.particles=[];
+ setOverlay("امگا فلاوی",progress?
+  "پیشرفت ذخیره‌شده: "+progress+" از ۶ روح. ادامه بده و بقیه روح‌ها را آزاد کن.":"با جوی‌استیک حرکت کن و از حمله‌ها جاخالی بده. هنگام ظاهرشدن ACT، از روح کمک بخواه. پس از آزادکردن هر شش روح، در مرحله پایانی با FIGHT به فلاوی ضربه بزن.",
+  progress?"ادامه نبرد":"شروع نبرد");
+ $("pause").textContent="توقف";say("شش روح درون لوله‌های فلاوی زندانی‌اند...");
+ refreshHUD();render();
+}
+function startBattle(){
+ if(game.mode==="result")resetBattle();
  game.active=true;game.paused=false;
  $("overlay").classList.add("hidden");
- say("فلاوی: هه هه هه... فکر کردی می‌توانی من را شکست بدهی؟");
- updateHud();
+ game.mode=game.savedSouls>=6?"finalIntro":"boss";
+ game.phase=Math.min(6,game.savedSouls+1);
+ game.phaseAttackCount=0;game.attackClock=80;game.patternIndex=0;
+ game.player.x=400;game.player.y=470;
+ $("pause").textContent="توقف";
+ if(game.mode==="finalIntro"){game.phase=6;game.banner="شش روح آزاد شدند";game.bannerTime=130;say("روح‌ها قدرت فلاوی را از بین بردند!")}
+ else say("فلاوی: فکر کردی می‌توانی من را شکست بدهی؟");
+ refreshHUD();
 }
 function togglePause(){
  if(!game.active||game.ended)return;
  game.paused=!game.paused;
  $("pause").textContent=game.paused?"ادامه":"توقف";
- say(game.paused?"نبرد متوقف شد.":"فلاوی دوباره حرکت می‌کند!");
- updateHud();
+ say(game.paused?"بازی متوقف شد.":"فلاوی دوباره حمله می‌کند!");
 }
-function banner(text,time=100){game.banner=text;game.bannerTime=time}
-function burst(x,y,color,count=12){
- for(let i=0;i<count&&game.particles.length<220;i++){
-  const a=Math.random()*Math.PI*2,s=rand(1,4);
-  game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(18,38),color,r:rand(2,4)});
+function addParticle(x,y,color,count=8){
+ for(let i=0;i<count&&game.particles.length<180;i++){
+  const a=Math.random()*Math.PI*2,s=rand(.8,3.6);
+  game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(16,34),color,r:rand(1.5,3.4)});
  }
 }
-function addBullet(x,y,vx,vy,color="#ffe36b",r=7,damage=4,kind="orb"){
- if(game.bullets.length>=180)return;
- game.bullets.push({x,y,vx,vy,color,r,damage,kind,life:360,age:0,bounces:0});
+function addBullet(x,y,vx,vy,color="#fff",radius=6,damage=4,kind="dot",life=320){
+ if(game.bullets.length>=150)return;
+ game.bullets.push({x,y,vx,vy,color,r:radius,damage,kind,life,age:0,bounces:0,hit:false});
 }
-function hurt(damage){
+function addBeam(x,y,orientation,warning=45,duration=42,damage=6){
+ game.beams.push({x,y,orientation,warning,duration,damage,hit:false});
+}
+function addPickup(x,y,heal=3,color="#6eff9b",life=420){
+ game.pickups.push({x,y,vx:rand(-.35,.35),vy:rand(.35,.9),heal,color,life,r:9});
+}
+function hurt(amount){
  if(game.invuln>0||!game.active)return;
- game.hp=Math.max(game.mode==="soul"?1:0,game.hp-damage);
- game.invuln=48;
- burst(game.player.x,game.player.y,"#ff315e",15);
- say(game.mode==="soul"?"این روح به قلبت ضربه زد!":"قلبت آسیب دید!");
- updateHud();
- if(game.hp<=0)finish(false);
+ const minimum=game.mode==="soul"?1:0;
+ game.hp=Math.max(minimum,game.hp-amount);
+ game.invuln=50;
+ addParticle(game.player.x,game.player.y,"#ff345e",15);
+ refreshHUD();say("قلبت آسیب دید! حرکت کن.");
+ if(game.hp<=0)gameOver();
 }
-function finish(win){
- game.active=false;game.ended=true;game.paused=false;
- $("overlay").classList.remove("hidden");
- $("title").textContent=win?"پیروزی!":"GAME OVER";
- $("desc").textContent=win?"شش روح آزاد شدند و امگا فلاوی شکست خورد! امتیاز: "+game.score:"قلبت دیگر توان ادامه ندارد. دوباره تلاش کن.";
- $("start").textContent="تلاش دوباره";
- say(win?"روح‌ها آزاد شدند!":"نبرد پایان یافت.");
- burst(400,300,win?"#ffe36b":"#ff315e",55);updateHud();
+function gameOver(){
+ game.active=false;game.ended=true;game.mode="result";game.timing.active=false;
+ setOverlay("GAME OVER","فلاوی این بار برنده شد؛ اما "+game.savedSouls+" روح نجات‌یافته در حافظه باقی می‌مانند.","تلاش دوباره");
+ say("فلاوی فایل ذخیره را نگه داشت...");
+ $("pause").textContent="توقف";refreshHUD();
 }
-function useItem(){
- if(!game.active||game.paused||game.ended)return;
- if(game.heals<=0){say("آیتم درمانی باقی نمانده است.");return}
- if(game.hp>=game.maxHp){say("سلامتی‌ات کامل است؛ آیتم را نگه دار.");return}
- game.heals--;
- game.hp=Math.min(game.maxHp,game.hp+14);
- burst(game.player.x,game.player.y,"#7dffad",18);
- say("آیتم درمانی استفاده شد.");updateHud();
+function announce(text,time=90){game.banner=text;game.bannerTime=time}
+function beginSoulStage(){
+ game.mode="soul";game.soulClock=0;game.soulWaveClock=0;game.actReady=false;
+ game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.player.x=400;game.player.y=470;
+ announce("WARNING • روح "+(game.savedSouls+1),100);
+ say("حمله روح "+SOULS[game.savedSouls].name+"! زنده بمان تا ACT ظاهر شود.");
+ refreshHUD();
 }
-function fight(){
- if(!game.active||game.paused||game.ended)return;
- if(game.mode!=="final"){say("اول باید از هر شش روح کمک بگیری. هنگام مرحله روح از ACT استفاده کن.");return}
- if(game.attackFlash>0)return;
- game.boss=Math.max(0,game.boss-(9+game.saved));
- game.score+=100;game.attackFlash=18;
- burst(400,190,"#ffe36b",25);
- say("ضربه وارد شد! هسته فلاوی ترک برداشت.");
- updateHud();
- if(game.boss<=0)finish(true);
-}
-function act(){
- if(!game.active||game.paused||game.ended)return;
- if(game.mode!=="soul"){say("هنوز هیچ روحی آماده شنیدن ACT نیست.");return}
- if(!game.actReady){say("صبر کن تا گزینه ACT ظاهر شود...");return}
- const color=soulColors[game.saved];
- const savedIndex=game.saved;
- game.saved++;
- game.mode=game.saved===6?"final":"battle";
- game.bullets.length=0;game.beams.length=0;game.bombs.length=0;
- game.patternClock=0;game.soulClock=0;game.actReady=false;
- // The rescued soul sends restorative green fragments toward the heart.
- for(let i=0;i<7;i++){
-  game.pickups.push({x:rand(arena.x+30,arena.x+arena.w-30),y:arena.y+rand(20,arena.h-20),vx:0,vy:0,r:7,life:230,heal:2});
- }
- game.hp=Math.min(game.maxHp,game.hp+5);
- burst(400,185,color,28);
- if(game.saved===6){
-  banner("شش روح آزاد شدند! فلاوی ضعیف شده است!",180);
-  say("روح‌ها به تو کمک کردند! حالا می‌توانی با FIGHT به هسته ضربه بزنی.");
- }else{
-  game.phase=Math.min(6,game.saved+1);
-  banner("روح "+(savedIndex+1)+" آزاد شد!",120);
-  say("روح کمک کرد و به قلبت نیرو داد. فلاوی دوباره حمله می‌کند...");
- }
- updateHud();
-}
-function beginSoul(){
- game.mode="soul";game.soulClock=0;game.actReady=false;game.patternClock=0;
- game.bullets.length=0;game.beams.length=0;game.bombs.length=0;
- banner("WARNING - روح انسانی "+(game.saved+1),100);
- say("حمله روح! جاخالی بده؛ سپس ACT را بزن و کمک بخواه.");
- updateHud();
-}
-function spawnRing(cx,cy,count,speed,color,phase=0){
- for(let i=0;i<count;i++){const a=phase+i*Math.PI*2/count;addBullet(cx,cy,Math.cos(a)*speed,Math.sin(a)*speed,color,7,4)}
-}
-function spawnConvergingRing(cx,cy,count,radius,speed,color,phase=0){
- for(let i=0;i<count;i++){
-  const a=phase+i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);
-  addBullet(cx+dx*radius,cy+dy*radius,-dx*speed,-dy*speed,color,7,4);
- }
-}
-function aimedShots(x,y,count,speed,color,spread=0.55){
+function spawnFanFrom(x,y,count,speed,color,spread=0.22,kind="cross"){
  const base=Math.atan2(game.player.y-y,game.player.x-x);
- for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*spread;addBullet(x,y,Math.cos(a)*speed,Math.sin(a)*speed,color,7,4,"x")}
+ for(let i=0;i<count;i++){
+  const a=base+(i-(count-1)/2)*spread;
+  addBullet(x,y,Math.cos(a)*speed,Math.sin(a)*speed,color,7,4,kind);
+ }
+}
+function spawnRadial(x,y,count,speed,color,offset=0,kind="dot"){
+ for(let i=0;i<count;i++){
+  const a=offset+i*Math.PI*2/count;
+  addBullet(x+Math.cos(a)*40,y+Math.sin(a)*40,Math.cos(a)*speed,Math.sin(a)*speed,color,6,3,kind);
+ }
 }
 function spawnBossPattern(){
  const phase=game.phase;
- const group=(phase===1||phase===4)?1:(phase===2||phase===6)?2:3;
- const kind=Math.floor(Math.random()*(group===1?5:4));
+ const group=[1,4].includes(phase)?1:[2,6].includes(phase)?2:3;
+ const pick=game.patternIndex++% (group===1?6:group===2?4:3);
  if(group===1){
-  if(kind===0)aimedShots(400,215,7,2.25,"#f5d75c",0.19);
-  else if(kind===1){for(let side of [0,1])for(let i=0;i<4;i++)addBullet(side?650:150,245+i*8,side?-2.2:2.2,rand(-.9,.9),"#ff873f",9,5,"flame")}
-  else if(kind===2){const x=game.player.x;game.beams.push({x,y:arena.y,w:23,wait:48,life:48,vertical:true,damage:7,hit:false});banner("رگبار ریشه‌ها را جاخالی بده!",55)}
-  else if(kind===3)spawnConvergingRing(game.player.x,game.player.y,14,78,1.9,"#ffe36b",game.frame*.02);
-  else{const y=clamp(game.player.y,arena.y+35,arena.y+arena.h-35);game.beams.push({x:arena.x,y,w:25,wait:55,life:40,vertical:false,damage:8,hit:false});banner("پرتو دهان دوم! از خط نور دور شو!",60)}
+  if(pick===0){
+   // Broad X-shaped volley from the lower eyes.
+   for(const x of [275,525])spawnFanFrom(x,215,7,2.15,"#f5e8dc",.16,"cross");
+   say("چشم‌های پایین گلوله‌های ضربدری می‌فرستند!");
+  }else if(pick===1){
+   // Three X shots from each upper eye.
+   for(const x of [320,480])spawnFanFrom(x,175,3,2.8,"#fff0df",.24,"cross");
+  }else if(pick===2){
+   // Short flame bursts from the side arms.
+   for(let side of [-1,1])for(let n=0;n<3;n++){
+    const x=side<0?210:590,y=280+n*25;
+    addBullet(x,y,side*rand(1.7,2.5),rand(-.5,.8),"#ff9b43",9,5,"flame",150);
+   }
+   announce("شعله‌های بازوها!",60);
+  }else if(pick===3){
+   // Telegraph circle then pellets close in and scatter.
+   const x=game.player.x,y=game.player.y;
+   game.telegraphs.push({type:"circle",x,y,r:78,time:55,done:false});
+   announce("دایره هشدار! از محدوده خارج شو.",60);
+  }else if(pick===4){
+   // Targeted vine lanes with a clear warning.
+   const lane=clamp(Math.round((game.player.x-arena.x)/arena.w*6),0,6);
+   game.telegraphs.push({type:"vines",lane,time:48,done:false});
+   announce("ریشه‌ها مسیر قلبت را نشانه گرفته‌اند!",55);
+  }else{
+   // Horizontal mouth beam, only after a visible charging cue.
+   const y=clamp(game.player.y,arena.y+45,arena.y+arena.h-45);
+   addBeam(arena.x,y,"horizontal",65,36,8);
+   announce("دهان پایینی در حال شارژ پرتو است!",70);
+  }
  }else if(group===2){
-  if(kind===0){for(let i=0;i<7;i++)game.bombs.push({x:arena.x+25+i*75,y:arena.y-20,vy:2.4,r:9,blast:0,life:200,hit:false})}
-  else if(kind===1)aimedShots(150,340,4,3,"#ff9b46",0.22),aimedShots(650,340,4,3,"#ff9b46",0.22);
-  else if(kind===2){for(let i=0;i<8;i++)addBullet(rand(arena.x,arena.x+arena.w),rand(arena.y,arena.y+arena.h),rand(-1.2,1.2),rand(-1.2,1.2),"#8cf18b",5,3,"fly")}
-  else{for(let i=0;i<4;i++)addBullet(rand(arena.x+30,arena.x+arena.w-30),rand(arena.y+30,arena.y+arena.h-30),rand(-3,3),rand(-3,3),"#75c66a",10,5,"bounce")}
+  if(pick===0){
+   // Flies are attracted to the heart.
+   for(let i=0;i<9;i++)addBullet(rand(arena.x,arena.x+arena.w),arena.y-5,rand(-.6,.6),rand(1,2),"#a5e56e",5,3,"fly",330);
+   announce("مگس‌ها به سمت قلب می‌آیند!",55);
+  }else if(pick===1){
+   // Falling seed-bombs with one clearly signaled blast.
+   for(let i=0;i<6;i++)game.bombs.push({x:arena.x+30+i*90,y:arena.y-20,vy:2.5,r:8,mode:"fall",timer:0,hit:false});
+   announce("دانه‌های انفجاری از بالا!",55);
+  }else if(pick===2){
+   // Finger-shaped vines send a short volley from the sides.
+   for(let side of [-1,1])for(let i=0;i<4;i++){
+    const x=side<0?arena.x-5:arena.x+arena.w+5;
+    addBullet(x,arena.y+45+i*45,side* -2.8,rand(-.25,.25),"#ffb35a",7,4,"finger",190);
+   }
+   announce("بازوهای فلاوی از دو طرف شلیک می‌کنند!",50);
+  }else{
+   // Dentata-like spiny seed creatures bounce a limited number of times.
+   for(let i=0;i<3;i++)addBullet(rand(arena.x+80,arena.x+arena.w-80),rand(arena.y+55,arena.y+arena.h-55),rand(-2.5,2.5),rand(-2.1,2.1),"#79bb54",11,5,"dentata",310);
+  }
  }else{
-  if(kind===0||kind===1){aimedShots(340,210,5,2.7,"#e6d9ff",0.15);aimedShots(460,210,5,2.7,"#e6d9ff",0.15)}
-  else if(kind===2){const oldX=game.player.x;game.saveFake=55;game.fakeX=oldX;banner("FILE 2 LOADED",55)}
-  else{for(let i=0;i<8;i++)addBullet(arena.x+i*70,arena.y-10,rand(-.4,.4),3.4,"#9fe8a2",6,4,"vine")}
+  if(pick===0){
+   for(const x of [325,475])spawnFanFrom(x,175,3,2.6,"#fff0df",.2,"cross");
+   announce("حمله چشم‌ها!",45);
+  }else if(pick===1){
+   game.telegraphs.push({type:"vines",lane:clamp(Math.round((game.player.x-arena.x)/arena.w*6),0,6),time:50,done:false});
+   announce("ریشه‌ها نزدیک می‌شوند!",55);
+  }else{
+   game.saveTrap={time:75,x:game.player.x,y:game.player.y,used:false};
+   announce("FILE 2? • ذخیره بارگذاری می‌شود...",75);
+   say("فلاوی موقعیت قلب را ذخیره کرد!");
+  }
  }
- game.patternCount++;
- if(game.patternCount%2===0&&game.saved<6)beginSoul();
+ game.phaseAttackCount++;
 }
-function spawnSoulPattern(){
- const soul=game.saved;
+function spawnSoulWave(){
+ const soul=game.savedSouls;
  if(soul===0){
-  for(let i=0;i<5;i++)addBullet(arena.x+40+i*100,arena.y+30,1.4,2.5,"#7bdfff",9,3,"knife");
- }else if(soul===1)spawnRing(game.player.x,arena.y+25,12,1.9,"#ffa348",game.soulClock*.025);
- else if(soul===2){
-  for(let i=0;i<8;i++)addBullet(arena.x+25+i*64,arena.y-10,rand(-.25,.25),3,"#548cff",6,3,"star");
+  // Light-blue: diagonal spinning shards with a direction change.
+  for(let i=0;i<8;i++){
+   const x=arena.x+35+i*62;
+   addBullet(x,arena.y+20, i%2?1.5:-1.5,2.7,"#8feaff",7,3,"shard",230);
+  }
+ }else if(soul===1){
+  // Orange: rotating rings of glove-like energy.
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI*2/10+game.soulWaveClock*.018;
+   addBullet(400+Math.cos(a)*125,420+Math.sin(a)*88,Math.cos(a+1)*1.5,Math.sin(a+1)*1.5,"#ffad61",8,3,"glove",180);
+  }
+ }else if(soul===2){
+  // Blue: star rails; safe gaps move between waves.
+  const gap=Math.floor((game.soulWaveClock/85)%6);
+  for(let i=0;i<8;i++)if(i!==gap){
+   addBullet(arena.x+32+i*64,arena.y+22,0,2.9,"#8caeff",7,3,"star",200);
+  }
  }else if(soul===3){
-  for(let i=0;i<5;i++)addBullet(arena.x-15,arena.y+35+i*48,3.1,0,"#c18aff",7,3,"word");
+  // Purple: word gates cross the arena; leave a changing opening.
+  const gap=Math.floor((game.soulWaveClock/100)%5);
+  game.wordGates.push({side:"left",y:arena.y+25+gap*48,word:["SHADOW","DOUBT","FEAR","TRAP","DARK"][gap],x:arena.x-90,vx:2.1,life:380});
+  game.wordGates.push({side:"right",y:arena.y+25+((gap+2)%5)*48,word:["NIGHT","WORRY","LOST","COLD","SAD"][gap],x:arena.x+arena.w+90,vx:-2.1,life:380});
  }else if(soul===4){
-  for(let i=0;i<8;i++)addBullet(rand(arena.x,arena.x+arena.w),arena.y+arena.h+8,rand(-1,1),-3,"#83ee8a",7,3,"green");
+  // Green: three floating pans turn hostile sparks into drifting arcs.
+  const panX=[arena.x+95,400,arena.x+arena.w-95];
+  for(let i=0;i<panX.length;i++)for(let n=0;n<3;n++){
+   addBullet(panX[i],arena.y+15,rand(-.65,.65),rand(2.0,3.1),"#ffad48",7,3,"fire",230);
+  }
  }else{
-  const x=game.player.x;
-  game.beams.push({x,y:arena.y,w:20,wait:40,life:48,vertical:true,damage:3,hit:false});
-  banner("هدف‌گیری زرد! حرکت کن!",42);
+  // Yellow: reticle warns before a focused energy shot.
+  game.telegraphs.push({type:"crosshair",x:game.player.x,y:game.player.y,time:58,done:false});
+  announce("هدف زرد روی قلبت قفل شده؛ حرکت کن!",60);
  }
 }
-function updatePlayer(){
- let dx=(held.right||keys.ArrowRight||keys.d?1:0)-(held.left||keys.ArrowLeft||keys.a?1:0);
- let dy=(held.down||keys.ArrowDown||keys.s?1:0)-(held.up||keys.ArrowUp||keys.w?1:0);
- if(dx&&dy){dx*=0.7071;dy*=0.7071}
- game.player.x=clamp(game.player.x+dx*game.player.speed,arena.x+13,arena.x+arena.w-13);
- game.player.y=clamp(game.player.y+dy*game.player.speed,arena.y+13,arena.y+arena.h-13);
+function act(){
+ if(!game.active||game.paused||game.ended)return;
+ if(game.mode==="soul"&&game.actReady){
+  const index=game.savedSouls;
+  game.savedSouls=Math.min(6,game.savedSouls+1);
+  saveProgress();
+  game.actReady=false;game.mode="reward";
+  game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+  game.rewardClock=0;
+  // SOUL changes hostile attacks into green healing items.
+  for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7;
+   game.pickups.push({x:400+Math.cos(a)*115,y:390+Math.sin(a)*70,vx:-Math.cos(a)*.65,vy:-.9,heal:4,color:"#6aff9d",life:360,r:9});
+  }
+  game.hp=Math.min(game.maxHp,game.hp+4);
+  addParticle(400,175,SOULS[index].color,26);
+  announce("روح "+SOULS[index].name+" آزاد شد!",130);
+  say("روح حمله‌ها را به آیتم‌های درمانی تبدیل کرد. آن‌ها را جمع کن!");
+  refreshHUD();return;
+ }
+ if(game.mode==="call"&&game.actReady){
+  game.actReady=false;game.reload.called=true;
+  game.reload.clock=0;
+  for(const b of game.reload.ring){b.healing=true;b.color="#76ff9d"}
+  say("برای کمک فریاد زدی... روح‌ها صدایت را شنیدند!");
+  announce("THE SOULS ARE ANSWERING",100);
+  refreshHUD();return;
+ }
+ say("ACT اکنون در دسترس نیست.");
+}
+function fight(){
+ if(!game.active||game.paused||game.ended)return;
+ if(game.mode==="final"){
+  if(!game.timing.active){
+   game.mode="timing";game.timing.active=true;game.timing.position=0;game.timing.direction=1;
+   say("وقتی نشانگر به وسط نوار رسید، دوباره FIGHT را بزن!");
+   refreshHUD();return;
+  }
+  const accuracy=1-Math.min(1,Math.abs(game.timing.position-50)/50);
+  const damage=Math.round(180+accuracy*380);
+  game.bossHp=Math.max(0,game.bossHp-damage);
+  game.damageStep++;game.score+=Math.round(accuracy*1000);
+  game.timing.active=false;game.mode="final";
+  game.attackFlash=20;addParticle(400,175,"#fff2a0",34);
+  say("ضربه "+Math.round(accuracy*100)+"٪ دقیق بود! "+damage+" آسیب.");
+  refreshHUD();
+  if(game.bossHp<=0)beginReload();
+  return;
+ }
+ if(game.mode==="flowey"){
+  say("فلاوی دیگر نمی‌تواند بجنگد.");
+  game.mode="result";game.active=false;game.ended=true;
+  setOverlay("پایان مبارزه","فلاوی شکست خورد. امتیاز تو: "+game.score,"شروع دوباره");
+  refreshHUD();return;
+ }
+ say("FIGHT در این بخش در دسترس نیست.");
+}
+function mercy(){
+ if(!game.active||game.paused||game.mode!=="flowey")return;
+ game.mercyCount++;
+ const lines=[
+  "فلاوی به تو خیره می‌شود...",
+  "او نمی‌فهمد چرا به او رحم می‌کنی.",
+  "فلاوی یک قدم عقب می‌رود.",
+  "لبخندش کم‌کم محو می‌شود.",
+  "فلاوی: چرا این کار را می‌کنی؟"
+ ];
+ if(game.mercyCount>=13){
+  game.active=false;game.ended=true;game.mode="result";
+  setOverlay("فلاوی فرار کرد","به‌جای نابودکردنش، به او رحم کردی.","شروع دوباره");
+  say("فلاوی از میدان نبرد فرار کرد.");refreshHUD();
+ }else say(lines[Math.min(lines.length-1,Math.floor((game.mercyCount-1)/2))]);
+}
+function useSaveProgressForNext(){
+ game.phase=game.savedSouls+1;game.phaseAttackCount=0;game.patternIndex=0;
+ if(game.savedSouls>=6){game.mode="finalIntro";game.finalClock=0;game.banner="THE SOULS ARE FREE";game.bannerTime=180;say("شش روح آزاد شدند! فلاوی دیگر دفاعی ندارد.");}
+ else{game.mode="boss";game.attackClock=95;say("فلاوی دوباره حمله می‌کند...");}
+ refreshHUD();
+}
+function beginReload(){
+ game.mode="reload";game.reload={step:0,clock:0,ring:[],called:false};
+ game.timing.active=false;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;
+ game.bossHp=game.bossMax;game.hp=game.maxHp;
+ game.banner="FILE 3 LOADED";game.bannerTime=150;
+ say("فلاوی فایل ذخیره را بارگذاری کرد... هنوز تمام نشده!");
+ refreshHUD();
+}
+function beginCallTrap(){
+ game.mode="call";game.reload.ring=[];game.reload.called=false;game.reload.clock=0;
+ game.actReady=true;
+ for(let i=0;i<18;i++){
+  const a=i*Math.PI*2/18;
+  const b={x:game.player.x+Math.cos(a)*185,y:game.player.y+Math.sin(a)*130,vx:0,vy:0,r:7,damage:6,color:"#ffdf61",life:400,healing:false};
+  game.reload.ring.push(b);
+ }
+ game.banner="CALL FOR HELP";game.bannerTime=160;
+ say("فلاوی تو را محاصره کرده. ACT را بزن و کمک بخواه!");
+ refreshHUD();
+}
+function releaseSouls(){
+ game.mode="rebellion";game.reload.ring.length=0;game.bullets.length=0;
+ game.hp=game.maxHp;game.bossHp=0;
+ for(let i=0;i<6;i++)addParticle(400,155,SOULS[i].color,25);
+ game.banner="THE SOULS REBEL";game.bannerTime=180;
+ say("روح‌ها از فلاوی جدا شدند و قدرتش را از بین بردند!");
+ refreshHUD();
+}
+function updateBoss(){
+ game.attackClock--;
+ if(game.attackClock<=0){
+  spawnBossPattern();
+  game.attackClock=108;
+  if(game.phaseAttackCount>=2){beginSoulStage();return}
+ }
+}
+function updateSoul(){
+ game.soulClock++;game.soulWaveClock++;
+ if(game.soulWaveClock>=88){game.soulWaveClock=0;spawnSoulWave()}
+ if(game.soulClock>=165&&!game.actReady){
+  game.actReady=true;
+  announce("ACT NOW!",120);say("حالا دکمه ACT را بزن تا این روح به تو کمک کند!");
+  refreshHUD();
+ }
+}
+function updateReward(){
+ game.rewardClock++;
+ if(game.rewardClock>=390||game.pickups.length===0){
+  game.pickups.length=0;useSaveProgressForNext();
+ }
+}
+function updateFinal(){
+ game.finalClock++;game.finalAttackClock++;game.finalHealClock++;
+ if(game.finalClock<3600){
+  if(game.finalAttackClock>=125){
+   game.finalAttackClock=0;
+   for(let eye of [285,515])spawnFanFrom(eye,215,3,1.55,"#f0e8df",.22,"pellet");
+  }
+  if(game.finalHealClock>=255){
+   game.finalHealClock=0;
+   for(let i=0;i<3;i++)addPickup(rand(arena.x+30,arena.x+arena.w-30),arena.y-12,5,"#72ff9d",300);
+  }
+ }else{
+  // After the weakened opening, the boss falls back to the phase 2/6 attacks.
+  game.phase=6;game.attackClock--;
+  if(game.attackClock<=0){spawnBossPattern();game.attackClock=128}
+  if(game.finalClock===3600)say("فلاوی دوباره به حمله‌های کاملش برگشت!");
+ }
+}
+function updateTiming(){
+ if(!game.timing.active)return;
+ game.timing.position+=game.timing.direction*game.timing.speed;
+ if(game.timing.position>=100){game.timing.position=100;game.timing.direction=-1}
+ if(game.timing.position<=0){game.timing.position=0;game.timing.direction=1}
+}
+function updateReload(){
+ game.reload.clock++;
+ if(game.reload.step===0){
+  if(game.reload.clock%9===0){
+   game.reload.step++;
+   game.banner="FILE "+(game.reload.step%2? "3":"6")+" LOADING...";
+   game.bannerTime=9;
+   if(game.reload.step>=16){game.reload.step=1;game.reload.clock=120}
+  }
+  if(game.reload.clock>240){game.reload.step=2;game.reload.clock=0;beginCallTrap()}
+ }
+}
+function updateCall(){
+ game.reload.clock++;
+ const ring=game.reload.ring;
+ for(let i=ring.length-1;i>=0;i--){
+  const b=ring[i];
+  const dx=game.player.x-b.x,dy=game.player.y-b.y;
+  const d=Math.hypot(dx,dy)||1;
+  const speed=game.reload.called?3.8:2.2;
+  b.vx=dx/d*speed;b.vy=dy/d*speed;b.x+=b.vx;b.y+=b.vy;
+  if(d< b.r+game.player.r+2){
+   if(game.reload.called){
+    game.hp=game.maxHp;ring.length=0;refreshHUD();releaseSouls();return;
+   }
+   hurt(b.damage);
+   b.x=game.player.x+(Math.random()-.5)*210;b.y=game.player.y+(Math.random()-.5)*170;
+  }
+ }
+ if(!game.reload.called&&game.reload.clock>110){
+  say("فلاوی: کسی به کمکت نمی‌آید... ACT را بزن!");
+  game.actReady=true;refreshHUD();
+ }
 }
 function update(){
  if(!game.active||game.paused||game.ended)return;
  game.frame++;
  if(game.invuln>0)game.invuln--;
- if(game.attackFlash>0)game.attackFlash--;
- if(game.bannerTime>0){game.bannerTime--;if(game.bannerTime===0)game.banner=""}
- updatePlayer();
- if(game.mode==="soul"){
-  game.soulClock++;
-  if(game.soulClock%82===1)spawnSoulPattern();
-  if(game.soulClock>=125&&!game.actReady){game.actReady=true;banner("ACT ظاهر شد! از روح کمک بخواه.",95);say("اکنون ACT را بزن تا روح نجات پیدا کند.");updateHud()}
- }else if(game.mode==="battle"){
-  game.patternClock++;
-  if(game.patternClock>=92){game.patternClock=0;spawnBossPattern()}
- }else if(game.mode==="final"){
-  game.patternClock++;
-  if(game.patternClock>=112){game.patternClock=0;aimedShots(400,215,5,1.7,"#f4d45d",0.22)}
-  if(game.frame%360===0){
-   game.pickups.push({x:arena.x+arena.w/2,y:arena.y+20,vx:0,vy:1.5,r:9,life:220,heal:5});
-   say("روح‌ها برایت نیروی درمان فرستادند!");
-  }
+ if(game.flash>0)game.flash--;
+ if(game.bannerTime>0){game.bannerTime--;if(!game.bannerTime)game.banner=""}
+ movePlayer();
+ switch(game.mode){
+  case "boss":updateBoss();break;
+  case "soul":updateSoul();break;
+  case "reward":updateReward();break;
+  case "finalIntro":
+   game.finalClock++;
+   if(game.finalClock>165){game.mode="final";game.finalClock=0;game.finalAttackClock=0;game.finalHealClock=0;game.bossHp=game.bossMax;say("روح‌ها کمکت می‌کنند. حالا هسته فلاوی را هدف بگیر!");refreshHUD()}
+   break;
+  case "final":updateFinal();break;
+  case "timing":updateTiming();break;
+  case "reload":updateReload();break;
+  case "call":updateCall();break;
+  case "rebellion":
+   game.finalClock++;
+   if(game.finalClock>210){
+    game.mode="flowey";game.bossHp=0;game.bullets.length=0;
+    say("فلاوی به شکل عادی‌اش برگشت. حالا می‌توانی FIGHT یا MERCY را انتخاب کنی.");
+    refreshHUD();
+   }
+   break;
  }
+ updateHazards();
+ updateParticles();
+ if(game.frame%8===0)refreshHUD();
+}
+function movePlayer(){
+ let x=joystick.x,y=joystick.y;
+ if(Math.abs(x)<.08)x=0;if(Math.abs(y)<.08)y=0;
+ x+=((keys.ArrowRight||keys.d)?1:0)-((keys.ArrowLeft||keys.a)?1:0);
+ y+=((keys.ArrowDown||keys.s)?1:0)-((keys.ArrowUp||keys.w)?1:0);
+ const mag=Math.hypot(x,y);
+ if(mag>1){x/=mag;y/=mag}
+ const speed=game.mode==="soul"&&game.savedSouls===2?game.player.speed*.78:game.player.speed;
+ game.player.x=clamp(game.player.x+x*speed,arena.x+12,arena.x+arena.w-12);
+ game.player.y=clamp(game.player.y+y*speed,arena.y+12,arena.y+arena.h-12);
+}
+function updateHazards(){
  for(let i=game.bullets.length-1;i>=0;i--){
   const b=game.bullets[i];b.age++;b.life--;
   if(b.kind==="fly"){
    const a=Math.atan2(game.player.y-b.y,game.player.x-b.x);
-   b.vx+=Math.cos(a)*0.035;b.vy+=Math.sin(a)*0.035;
-   const sp=Math.hypot(b.vx,b.vy);if(sp>2.7){b.vx*=2.7/sp;b.vy*=2.7/sp}
-  }
+   b.vx+=Math.cos(a)*.035;b.vy+=Math.sin(a)*.035;
+   const v=Math.hypot(b.vx,b.vy);if(v>2.5){b.vx*=2.5/v;b.vy*=2.5/v}
+  }else if(b.kind==="shard"&&b.age===70){b.vx*=-1.3;b.vy*=.8}
   b.x+=b.vx;b.y+=b.vy;
-  if(b.kind==="bounce"){
-   if(b.x<arena.x||b.x>arena.x+arena.w){b.vx*=-1;b.bounces++}
-   if(b.y<arena.y||b.y>arena.y+arena.h){b.vy*=-1;b.bounces++}
+  if(b.kind==="dentata"){
+   if(b.x<arena.x+8||b.x>arena.x+arena.w-8){b.vx*=-1;b.bounces++}
+   if(b.y<arena.y+8||b.y>arena.y+arena.h-8){b.vy*=-1;b.bounces++}
    if(b.bounces>5)b.life=0;
   }
-  if(Math.hypot(b.x-game.player.x,b.y-game.player.y)<b.r+game.player.r){hurt(b.damage);b.life=0}
-  if(b.life<=0||b.x<arena.x-70||b.x>arena.x+arena.w+70||b.y<arena.y-80||b.y>arena.y+arena.h+80)game.bullets.splice(i,1);
+  if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(b.damage);b.life=0}
+  if(b.life<=0||b.x<arena.x-90||b.x>arena.x+arena.w+90||b.y<arena.y-90||b.y>arena.y+arena.h+90)game.bullets.splice(i,1);
  }
  for(let i=game.beams.length-1;i>=0;i--){
-  const beam=game.beams[i];
-  if(beam.wait>0)beam.wait--;else{
-   beam.life--;
-   const touching=beam.vertical
-    ?Math.abs(game.player.x-beam.x)<beam.w/2+game.player.r&&game.player.y>=arena.y&&game.player.y<=arena.y+arena.h
-    :Math.abs(game.player.y-beam.y)<beam.w/2+game.player.r&&game.player.x>=arena.x&&game.player.x<=arena.x+arena.w;
-   if(touching&&!beam.hit){hurt(beam.damage);beam.hit=true}
+  const b=game.beams[i];
+  if(b.warning>0)b.warning--;
+  else{
+   b.duration--;
+   const hit=b.orientation==="v"
+    ?Math.abs(game.player.x-b.x)<12+game.player.r&&game.player.y>=arena.y&&game.player.y<=arena.y+arena.h
+    :Math.abs(game.player.y-b.y)<12+game.player.r&&game.player.x>=arena.x&&game.player.x<=arena.x+arena.w;
+   if(hit&&!b.hit){hurt(b.damage);b.hit=true}
   }
-  if(beam.life<=0)game.beams.splice(i,1);
+  if(b.duration<=0)game.beams.splice(i,1);
  }
  for(let i=game.bombs.length-1;i>=0;i--){
   const b=game.bombs[i];
-  if(!b.blast){b.y+=b.vy;if(b.y>=arena.y+arena.h-18){b.blast=30;banner("انفجار!",25)}}
-  else{b.blast--;if(!b.hit&&Math.hypot(game.player.x-b.x,game.player.y-b.y)<45){hurt(5);b.hit=true}}
-  if(b.blast===0||b.y>arena.y+arena.h+20)game.bombs.splice(i,1);
+  if(b.mode==="fall"){
+   b.y+=b.vy;
+   if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(5);b.mode="blast";b.timer=0}
+   if(b.y>=arena.y+arena.h-25){b.mode="blast";b.timer=28;announce("انفجار دانه!",30)}
+  }else{
+   b.timer--;
+   if(!b.hit&&Math.hypot(game.player.x-b.x,game.player.y-b.y)<44){hurt(5);b.hit=true}
+   if(b.timer<=0)game.bombs.splice(i,1);
+  }
+ }
+ for(let i=game.telegraphs.length-1;i>=0;i--){
+  const t=game.telegraphs[i];t.time--;
+  if(t.time<=0&&!t.done){
+   t.done=true;
+   if(t.type==="circle"){
+    for(let n=0;n<16;n++){
+     const a=n*Math.PI*2/16;
+     const x=t.x+Math.cos(a)*t.r,y=t.y+Math.sin(a)*t.r;
+     addBullet(x,y,-Math.cos(a)*2.4,-Math.sin(a)*2.4,"#ffe36b",6,4,"dot");
+    }
+   }else if(t.type==="vines"){
+    const x=arena.x+30+t.lane*(arena.w-60)/6;
+    addBeam(x,arena.y,"vertical",0,42,6);
+    if(t.lane>0)addBeam(x-30,arena.y,"vertical",0,34,5);
+    if(t.lane<6)addBeam(x+30,arena.y,"vertical",0,34,5);
+   }else if(t.type==="crosshair"){
+    spawnFanFrom(t.x,t.y,5,2.7,"#ffe66a",.12,"pellet");
+   }
+  }
+  if(t.time<=-3)game.telegraphs.splice(i,1);
+ }
+ for(let i=game.wordGates.length-1;i>=0;i--){
+  const w=game.wordGates[i];w.x+=w.vx;w.life--;
+  const width=72,height=27;
+  if(Math.abs(game.player.x-w.x)<width/2+game.player.r&&Math.abs(game.player.y-w.y)<height/2+game.player.r)hurt(3);
+  if(w.life<=0||w.x<arena.x-110||w.x>arena.x+arena.w+110)game.wordGates.splice(i,1);
  }
  for(let i=game.pickups.length-1;i>=0;i--){
-  const p=game.pickups[i];p.y+=p.vy;p.x+=p.vx;p.life--;
-  if(Math.hypot(game.player.x-p.x,game.player.y-p.y)<p.r+game.player.r){game.hp=Math.min(game.maxHp,game.hp+p.heal);burst(p.x,p.y,"#65ff9b",9);p.life=0;updateHud()}
+  const p=game.pickups[i];p.x+=p.vx;p.y+=p.vy;p.life--;
+  if(p.y>arena.y+arena.h-12)p.vy=-Math.abs(p.vy)*.6;
+  if(Math.hypot(game.player.x-p.x,game.player.y-p.y)<p.r+game.player.r){
+   game.hp=Math.min(game.maxHp,game.hp+p.heal);addParticle(p.x,p.y,p.color,10);p.life=0;refreshHUD();say("آیتم سبز سلامتی‌ات را بازیابی کرد!");
+  }
   if(p.life<=0)game.pickups.splice(i,1);
  }
+}
+function updateParticles(){
  for(let i=game.particles.length-1;i>=0;i--){
-  const p=game.particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=0.97;p.vy*=0.97;p.life--;
+  const p=game.particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life--;
   if(p.life<=0)game.particles.splice(i,1);
  }
- if(game.saveFake>0){
-  game.saveFake--;
-  if(game.saveFake===0){addBullet(game.fakeX,arena.y-10,0,4,"#a8e69b",8,5,"vine");banner("فلاوی فایل را بارگذاری کرد!",45)}
- }
- if(game.frame%8===0)updateHud();
 }
-function drawBackground(){
- ctx.fillStyle="#07050a";ctx.fillRect(0,0,W,H);
- for(let i=0;i<24;i++){
-  const x=(i*137)%W,y=(i*83)%245;
-  ctx.fillStyle=i%2?"#211020":"#17121d";ctx.beginPath();ctx.arc(x,y,8+(i%5)*4,0,Math.PI*2);ctx.fill();
- }
+function drawTube(x1,y1,x2,y2,color,active){
+ ctx.save();
+ ctx.lineCap="round";
+ ctx.strokeStyle="#36313c";ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1+(x2-x1)*.25,y1-30,x1+(x2-x1)*.75,y2+30,x2,y2);ctx.stroke();
+ ctx.strokeStyle="#85818a";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1+(x2-x1)*.25,y1-30,x1+(x2-x1)*.75,y2+30,x2,y2);ctx.stroke();
+ ctx.strokeStyle=active?color:"#4b4650";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1+(x2-x1)*.25,y1-30,x1+(x2-x1)*.75,y2+30,x2,y2);ctx.stroke();
+ ctx.restore();
 }
-function drawVine(x1,y1,x2,y2,color="#4f9a45",width=9){
- ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2+18,y1-15,x2,y2);ctx.stroke();
+function drawThornArm(side){
+ ctx.save();
+ const start=side<0?235:565,end=side<0?60:740;
+ ctx.strokeStyle="#306e35";ctx.lineWidth=34;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(start,165);ctx.bezierCurveTo(side<0?180:620,125,side<0?115:685,145,end,220);ctx.stroke();
+ ctx.strokeStyle="#63a94d";ctx.lineWidth=23;ctx.beginPath();ctx.moveTo(start,160);ctx.bezierCurveTo(side<0?180:620,125,side<0?115:685,145,end,215);ctx.stroke();
+ for(let i=0;i<8;i++){
+  const x=(side<0?190:610)+i*(side<0?-16:16),y=147+i*9;
+  ctx.fillStyle="#b9354f";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(side<0?-19:19),y-15);ctx.lineTo(x+(side<0?-4:4),y+8);ctx.closePath();ctx.fill();
+ }
+ // three claw-like leaf tips, kept stylized
+ for(let i=0;i<3;i++){
+  const x=end+(side<0?1:-1)*i*13,y=218+i*9;
+  ctx.strokeStyle="#8fb95b";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(end,y);ctx.quadraticCurveTo(x,y+20,x+(side<0?-9:9),y+37);ctx.stroke();
+  ctx.fillStyle="#c94b5d";ctx.beginPath();ctx.moveTo(x+(side<0?-9:9),y+37);ctx.lineTo(x+(side<0?-18:18),y+48);ctx.lineTo(x+(side<0?-3:3),y+42);ctx.fill();
+ }
+ ctx.restore();
 }
 function drawBoss(){
- const bob=Math.sin(game.frame*0.035)*4;
- ctx.save();
- // biomechanical shoulders and vines
- ctx.fillStyle="#25202a";ctx.strokeStyle="#68716b";ctx.lineWidth=5;
- ctx.beginPath();ctx.ellipse(400,178+bob,250,78,0,0,Math.PI*2);ctx.fill();ctx.stroke();
- for(let i=0;i<7;i++){
-  drawVine(250+i*50,205+bob,200+i*65,270,"#397b3c",8);
+ const bob=Math.sin(game.frame*.025)*3;
+ drawThornArm(-1);drawThornArm(1);
+ // six soul tubes arching above the face
+ const tubePoints=[[255,105],[315,73],[370,58],[430,58],[485,73],[545,105]];
+ for(let i=0;i<6;i++){
+  const p=tubePoints[i],s=SOULS[i];
+  drawTube(p[0],p[1],400+(p[0]-400)*.36,190,s.color,i===game.savedSouls&&game.mode==="soul");
  }
- // flower crown petals
- ctx.save();ctx.translate(400,135+bob);
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6;ctx.save();ctx.rotate(a);
-  ctx.fillStyle=i%2?"#eee4ce":"#d9cbb5";ctx.strokeStyle="#6f7b55";ctx.lineWidth=3;
-  ctx.beginPath();ctx.ellipse(0,-83,27,77,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
- }
- // center face
- ctx.fillStyle="#d7cbb5";ctx.strokeStyle="#5f5c50";ctx.lineWidth=5;
- ctx.beginPath();ctx.ellipse(0,0,69,61,0,0,Math.PI*2);ctx.fill();ctx.stroke();
- // dark sunken eyes
- ctx.fillStyle="#100b12";ctx.beginPath();ctx.ellipse(-27,-9,17,25,-0.1,0,Math.PI*2);ctx.ellipse(27,-9,17,25,0.1,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#fff";ctx.fillRect(-34,-17,10,10);ctx.fillRect(24,-17,10,10);
- ctx.strokeStyle="#35202b";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-34,27);ctx.quadraticCurveTo(0,51,35,25);ctx.stroke();
- // metallic jaw
- ctx.fillStyle="#34323a";ctx.fillRect(-36,48,72,12);ctx.strokeStyle="#8a858d";ctx.lineWidth=3;ctx.strokeRect(-36,48,72,12);
- ctx.restore();
- // side eyes
- for(let side of [-1,1]){
-  ctx.fillStyle="#9e253f";ctx.beginPath();ctx.ellipse(400+side*205,145+bob,43,29,side*.16,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#f4e8d3";ctx.beginPath();ctx.ellipse(400+side*205,145+bob,19,21,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#171019";ctx.beginPath();ctx.arc(400+side*205,145+bob,8,0,Math.PI*2);ctx.fill();
- }
- // distorted mechanical monitor embedded in the body
- ctx.save();ctx.translate(400,220+bob);
- ctx.fillStyle="#33313b";ctx.strokeStyle="#a5a0a6";ctx.lineWidth=5;
- ctx.fillRect(-112,-32,224,62);ctx.strokeRect(-112,-32,224,62);
- ctx.fillStyle="#100a16";ctx.fillRect(-101,-24,202,46);
- ctx.fillStyle="#f1e5d2";ctx.beginPath();
- ctx.ellipse(-43,-2,21,14,0,0,Math.PI*2);ctx.ellipse(43,-2,21,14,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#a51e43";ctx.beginPath();ctx.arc(-43,-2,8,0,Math.PI*2);ctx.arc(43,-2,8,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#e64b70";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-35,15);ctx.lineTo(35,15);ctx.stroke();
- ctx.strokeStyle="#746a79";ctx.lineWidth=2;
- for(let line=-18;line<22;line+=8){ctx.beginPath();ctx.moveTo(-98,line);ctx.lineTo(98,line);ctx.stroke()}
- ctx.restore();
- if(game.open>0||game.mode==="final"){
-  ctx.strokeStyle="#ffe36b";ctx.lineWidth=5;ctx.shadowColor="#ffe36b";ctx.shadowBlur=19;
-  ctx.beginPath();ctx.arc(400,135+bob,93,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
- }
- if(game.attackFlash>0){ctx.strokeStyle="#fff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(400,135+bob,112,0,Math.PI*2);ctx.stroke()}
- ctx.restore();
-}
-function drawHeart(){
- const p=game.player;
- if(game.invuln>0&&Math.floor(game.frame/4)%2===0)return;
- ctx.save();ctx.translate(p.x,p.y);ctx.scale(1.1,1.1);
- ctx.shadowColor="#ff234f";ctx.shadowBlur=16;ctx.fillStyle="#ff234f";
- ctx.beginPath();ctx.moveTo(0,11);ctx.bezierCurveTo(-27,-8,-15,-26,0,-13);ctx.bezierCurveTo(15,-26,27,-8,0,11);ctx.fill();ctx.restore();
-}
-function draw(){
- drawBackground();drawBoss();
- ctx.fillStyle="#000";ctx.fillRect(arena.x,arena.y,arena.w,arena.h);
- ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.strokeRect(arena.x,arena.y,arena.w,arena.h);
- for(let i=0;i<game.bullets.length;i++){
-  const b=game.bullets[i];ctx.save();ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=12;
-  if(b.kind==="x"||b.kind==="knife"||b.kind==="star"){
-   ctx.translate(b.x,b.y);ctx.rotate(b.age*0.035);ctx.fillRect(-b.r/2,-b.r*1.6,b.r,b.r*3.2);ctx.fillRect(-b.r*1.6,-b.r/2,b.r*3.2,b.r);
-  }else{ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
+ // six eye pods
+ for(let i=0;i<6;i++){
+  const p=tubePoints[i];
+  ctx.save();ctx.fillStyle="#27232d";ctx.strokeStyle="#8b808b";ctx.lineWidth=4;
+  ctx.beginPath();ctx.ellipse(p[0],p[1]+bob,27,20,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#e4d9cb";ctx.beginPath();ctx.ellipse(p[0],p[1]+bob,17,14,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#1b1019";ctx.beginPath();ctx.arc(p[0]+(game.player.x-400)*.018,p[1]+bob,6,0,Math.PI*2);ctx.fill();
+  if(game.mode==="soul"&&i===game.savedSouls){ctx.strokeStyle=s.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(p[0],p[1]+bob,31,0,Math.PI*2);ctx.stroke()}
   ctx.restore();
  }
+ // body ring behind the central face
+ ctx.save();ctx.strokeStyle="#504956";ctx.lineWidth=25;ctx.beginPath();ctx.ellipse(400,158+bob,150,75,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#97909a";ctx.lineWidth=8;ctx.beginPath();ctx.ellipse(400,158+bob,150,75,0,0,Math.PI*2);ctx.stroke();
+ // distorted flesh mask
+ ctx.fillStyle="#bc8582";ctx.strokeStyle="#633f49";ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(340,105+bob);ctx.quadraticCurveTo(400,76+bob,460,105+bob);ctx.lineTo(452,198+bob);ctx.quadraticCurveTo(400,229+bob,348,198+bob);ctx.closePath();ctx.fill();ctx.stroke();
+ // nostrils and side eyes
+ ctx.fillStyle="#39212b";ctx.beginPath();ctx.ellipse(384,132+bob,9,17,-.2,0,Math.PI*2);ctx.ellipse(416,132+bob,9,17,.2,0,Math.PI*2);ctx.fill();
+ for(let side of [-1,1]){
+  ctx.fillStyle="#e7cbb4";ctx.beginPath();ctx.ellipse(400+side*62,153+bob,21,27,side*.16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#7f342e";ctx.beginPath();ctx.ellipse(400+side*62,153+bob,8,14,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#1a1016";ctx.beginPath();ctx.arc(400+side*62,153+bob,4,0,Math.PI*2);ctx.fill();
+ }
+ // long split mandibles
+ ctx.fillStyle="#d4b1a1";ctx.strokeStyle="#6d4950";ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(373,187+bob);ctx.quadraticCurveTo(365,230+bob,379,250+bob);ctx.lineTo(396,211+bob);ctx.lineTo(400,189+bob);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(427,187+bob);ctx.quadraticCurveTo(435,230+bob,421,250+bob);ctx.lineTo(404,211+bob);ctx.lineTo(400,189+bob);ctx.closePath();ctx.fill();ctx.stroke();
+ // CRT monitor above the face
+ const tvY=5+bob;
+ ctx.fillStyle="#27232c";ctx.strokeStyle="#9a929d";ctx.lineWidth=5;
+ ctx.fillRect(332,tvY,136,83);ctx.strokeRect(332,tvY,136,83);
+ ctx.fillStyle="#05040a";ctx.fillRect(342,tvY+9,116,60);
+ if(game.tvWarning>0){
+  ctx.fillStyle="#d31837";ctx.fillRect(344,tvY+11,112,56);
+  ctx.fillStyle="#fff0b7";ctx.font="bold 18px monospace";ctx.textAlign="center";ctx.fillText("WARNING",400,tvY+37);
+  ctx.fillStyle=SOULS[Math.min(5,game.savedSouls)].color;ctx.fillRect(394,tvY+45,12,12);
+ }else{
+  // pixel-like face on the monitor
+  ctx.fillStyle="#f1ece4";
+  for(let y=0;y<5;y++)for(let x=0;x<10;x++){
+   if((x*3+y*5+game.frame)%7!==0)ctx.fillRect(350+x*10,tvY+17+y*8,7,6);
+  }
+  ctx.fillStyle="#cf183e";ctx.fillRect(363,tvY+27,10,8);ctx.fillRect(427,tvY+27,10,8);
+  ctx.fillStyle="#fff";ctx.fillRect(366,tvY+28,4,4);ctx.fillRect(430,tvY+28,4,4);
+  ctx.fillStyle="#111";ctx.fillRect(371,tvY+48,58,7);
+ }
+ ctx.fillStyle="#afa8b2";ctx.fillRect(377,tvY+84,46,6);
+ // small roots underneath
+ ctx.strokeStyle="#478344";ctx.lineWidth=6;
+ for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(400+i*14,250+bob);ctx.quadraticCurveTo(400+i*26,260,400+i*36,270);ctx.stroke()}
+ ctx.restore();
+}
+function drawStar(x,y,r,color,rotation=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.fillStyle=color;ctx.beginPath();
+ for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+ ctx.closePath();ctx.fill();ctx.restore();
+}
+function drawBullet(b){
+ ctx.save();ctx.translate(b.x,b.y);
+ if(b.kind==="cross"||b.kind==="pellet"||b.kind==="shard"||b.kind==="star"){
+  ctx.rotate(b.kind==="shard"?b.age*.045:b.kind==="cross"?Math.PI/4:0);
+  ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=8;
+  if(b.kind==="cross"){ctx.fillRect(-b.r/2,-b.r*1.8,b.r,b.r*3.6);ctx.fillRect(-b.r*1.8,-b.r/2,b.r*3.6,b.r)}
+  else if(b.kind==="star")drawStar(0,0,b.r*1.6,b.color,b.age*.03);
+  else if(b.kind==="shard"){ctx.beginPath();ctx.moveTo(-b.r, -b.r);ctx.lineTo(b.r*1.4,0);ctx.lineTo(-b.r,b.r);ctx.closePath();ctx.fill()}
+  else{ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill()}
+ }else if(b.kind==="flame"||b.kind==="fire"){
+  ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(0,-b.r*1.5);ctx.quadraticCurveTo(b.r*1.4,0,0,b.r);ctx.quadraticCurveTo(-b.r,0,0,-b.r*1.5);ctx.fill();
+ }else if(b.kind==="dentata"){
+  ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#263525";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-b.r*.55,-b.r*.3);ctx.lineTo(b.r*.55,b.r*.3);ctx.moveTo(-b.r*.55,b.r*.3);ctx.lineTo(b.r*.55,-b.r*.3);ctx.stroke();
+ }else if(b.kind==="glove"){
+  ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();ctx.fillRect(-b.r*.35,-b.r*1.5,b.r*.7,b.r);
+ }else{
+  ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=7;ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function drawArena(){
+ ctx.fillStyle="#030205";ctx.fillRect(arena.x,arena.y,arena.w,arena.h);
+ ctx.strokeStyle="#f3edf1";ctx.lineWidth=4;ctx.strokeRect(arena.x,arena.y,arena.w,arena.h);
+ for(const b of game.bullets)drawBullet(b);
  for(const beam of game.beams){
-  ctx.fillStyle=beam.wait>0?"#fff2a044":"#fff1a6";ctx.shadowBlur=beam.wait>0?0:18;ctx.shadowColor="#ffe58a";
-  if(beam.vertical)ctx.fillRect(beam.x-beam.w/2,arena.y,beam.w,arena.h);
-  else ctx.fillRect(arena.x,beam.y-beam.w/2,arena.w,beam.w);
-  ctx.shadowBlur=0;
+  ctx.save();ctx.fillStyle=beam.warning>0?"#f6e8aa44":"#fff0a8";ctx.shadowBlur=beam.warning>0?0:14;ctx.shadowColor="#fff0a8";
+  if(beam.orientation==="v")ctx.fillRect(beam.x-12,arena.y,24,arena.h);
+  else ctx.fillRect(arena.x,beam.y-12,arena.w,24);
+  if(beam.warning>0){ctx.strokeStyle="#ffe16b";ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.strokeRect(beam.orientation==="v"?beam.x-13:arena.x,beam.orientation==="v"?arena.y:beam.y-13,beam.orientation==="v"?26:arena.w,beam.orientation==="v"?arena.h:26);ctx.setLineDash([])}
+  ctx.restore();
  }
  for(const b of game.bombs){
-  if(!b.blast){ctx.fillStyle="#e4b84f";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
-  else{ctx.strokeStyle="#ff9e43";ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,45*(1-b.blast/30),0,Math.PI*2);ctx.stroke()}
+  if(b.mode==="fall"){ctx.fillStyle="#e2bb53";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff0a2";ctx.stroke()}
+  else{ctx.strokeStyle="#ffac49";ctx.lineWidth=4;ctx.beginPath();ctx.arc(b.x,b.y,48*(1-b.timer/28),0,Math.PI*2);ctx.stroke()}
  }
- for(const p of game.pickups){ctx.fillStyle="#65ff9b";ctx.shadowColor="#65ff9b";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
- drawHeart();
- for(const p of game.particles){ctx.globalAlpha=Math.max(0,p.life/38);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+ for(const t of game.telegraphs){
+  ctx.save();ctx.strokeStyle="#ffdf68";ctx.lineWidth=3;ctx.setLineDash([7,6]);
+  if(t.type==="circle"){ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);ctx.stroke()}
+  if(t.type==="vines"){
+   const x=arena.x+30+t.lane*(arena.w-60)/6;
+   ctx.beginPath();ctx.moveTo(x,arena.y);ctx.lineTo(x,arena.y+arena.h);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x-30,arena.y);ctx.lineTo(x-30,arena.y+arena.h);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+30,arena.y);ctx.lineTo(x+30,arena.y+arena.h);ctx.stroke();
+  }
+  if(t.type==="crosshair"){
+   ctx.beginPath();ctx.arc(t.x,t.y,18,0,Math.PI*2);ctx.moveTo(t.x-28,t.y);ctx.lineTo(t.x+28,t.y);ctx.moveTo(t.x,t.y-28);ctx.lineTo(t.x,t.y+28);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ for(const w of game.wordGates){
+  ctx.fillStyle="#b18acf";ctx.fillRect(w.x-37,w.y-14,74,28);
+  ctx.fillStyle="#160d20";ctx.font="bold 10px monospace";ctx.textAlign="center";ctx.fillText(w.word,w.x,w.y+4);
+ }
+ for(const p of game.pickups){
+  ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=12;
+  ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle="#06351b";ctx.font="bold 10px Tahoma";ctx.textAlign="center";ctx.fillText("+",0,4);ctx.restore();
+ }
+ // player heart
+ if(!(game.invuln>0&&Math.floor(game.frame/4)%2===0)){
+  const p=game.player;ctx.save();ctx.translate(p.x,p.y);ctx.scale(1.12,1.12);
+  ctx.fillStyle="#ff214d";ctx.shadowColor="#ff214d";ctx.shadowBlur=14;
+  ctx.beginPath();ctx.moveTo(0,11);ctx.bezierCurveTo(-26,-7,-15,-25,0,-13);ctx.bezierCurveTo(15,-25,26,-7,0,11);ctx.fill();ctx.restore();
+ }
+ for(const p of game.particles){
+  ctx.globalAlpha=Math.max(0,p.life/36);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+ }
  ctx.globalAlpha=1;
  if(game.mode==="soul"&&game.actReady){
-  ctx.fillStyle="#ffe36b";ctx.font="bold 21px Tahoma";ctx.textAlign="center";ctx.fillText("ACT  ←  از روح کمک بخواه",400,arena.y+arena.h-17);
+  ctx.fillStyle="#ffe16b";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText("ACT  ←  از روح کمک بخواه",400,arena.y+arena.h-14);
+ }
+ if(game.mode==="call"&&game.actReady){
+  ctx.fillStyle="#ffe16b";ctx.font="bold 19px Tahoma";ctx.textAlign="center";ctx.fillText("ACT  ←  CALL FOR HELP",400,arena.y+arena.h-14);
  }
  if(game.mode==="final"){
-  ctx.fillStyle="#ffe36b";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText("هسته آسیب‌پذیر است - FIGHT",400,arena.y+arena.h-17);
+  ctx.fillStyle="#ffe16b";ctx.font="bold 15px Tahoma";ctx.textAlign="center";ctx.fillText("هسته بی‌دفاع است • FIGHT",400,arena.y+arena.h-14);
  }
- if(game.bannerTime>0&&game.banner){
-  ctx.fillStyle="#ffe8a8";ctx.font="bold 17px Tahoma";ctx.textAlign="center";ctx.fillText(game.banner,400,255);
+ if(game.mode==="timing"){
+  const x=260,y=arena.y+arena.h-40,w=280;
+  ctx.fillStyle="#291e29";ctx.fillRect(x,y,w,16);
+  ctx.fillStyle="#315d37";ctx.fillRect(x+w*.46,y,w*.08,16);
+  ctx.fillStyle="#fff";ctx.fillRect(x+w*game.timing.position/100-3,y-5,6,26);
+  ctx.strokeStyle="#fff";ctx.strokeRect(x,y,w,16);
+  ctx.fillStyle="#ffe16b";ctx.font="11px Tahoma";ctx.textAlign="center";ctx.fillText("در منطقه سبز متوقف کن!",400,y-12);
+ }
+ if(game.mode==="call"){
+  for(const b of game.reload.ring){ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ }
+ if(game.mode==="reload"&&game.reload.step%2===0){
+  ctx.fillStyle="#e22d4c";ctx.font="bold 25px monospace";ctx.textAlign="center";ctx.fillText("FILE 3 LOADED",400,arena.y+arena.h/2);
+ }
+ if(game.mode==="rebellion"){
+  for(let i=0;i<6;i++){const a=game.frame*.025+i*Math.PI/3;ctx.fillStyle=SOULS[i].color;ctx.beginPath();ctx.arc(400+Math.cos(a)*110,170+Math.sin(a)*55,10,0,Math.PI*2);ctx.fill()}
  }
 }
-function frameLoop(){update();draw();requestAnimationFrame(frameLoop)}
+function drawNormalFlowey(){
+ ctx.save();ctx.translate(400,185);
+ for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.fillStyle="#f3d65a";ctx.beginPath();ctx.ellipse(0,-31,14,28,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ ctx.fillStyle="#f5eee0";ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#151015";ctx.beginPath();ctx.arc(-7,-5,3,0,Math.PI*2);ctx.arc(7,-5,3,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#151015";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,7,7,.15,Math.PI-.15);ctx.stroke();
+ ctx.strokeStyle="#4b9a49";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,72);ctx.stroke();
+ ctx.restore();
+}
+function render(){
+ ctx.clearRect(0,0,W,H);
+ drawBackground();
+ if(game.mode==="flowey"){drawNormalFlowey();drawArena()}
+ else{drawBoss();drawArena()}
+ if(game.bannerTime>0&&game.banner){
+  ctx.fillStyle="#ffe9af";ctx.font="bold 16px Tahoma";ctx.textAlign="center";
+  ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillText(game.banner,400,260);ctx.shadowBlur=0;
+ }
+}
+function drawBackground(){
+ ctx.fillStyle="#08060b";ctx.fillRect(0,0,W,H);
+ // restrained background grain, deterministic and cheap
+ for(let i=0;i<32;i++){
+  const x=(i*127+game.frame*.015)%W,y=(i*67)%250;
+  ctx.fillStyle=i%3===0?"#211622":"#120f17";ctx.fillRect(x,y,2,2);
+ }
+}
+function loop(time){
+ if(!lastTime)lastTime=time;
+ let dt=Math.min(100,Math.max(0,time-lastTime));lastTime=time;
+ if(!document.hidden&&!game.paused){
+  accumulator+=dt;
+  let steps=0;
+  while(accumulator>=STEP&&steps<5){update();accumulator-=STEP;steps++}
+  if(steps===5)accumulator=0;
+ }
+ render();
+ rafId=requestAnimationFrame(loop);
+}
+function resetJoystick(){
+ joystick.x=0;joystick.y=0;joystick.pointer=null;
+ $("stick").style.transform="translate(-50%,-50%)";
+}
+function moveJoystick(e){
+ const rect=$("joystick").getBoundingClientRect();
+ const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const radius=rect.width*.34,d=Math.hypot(dx,dy);
+ if(d>radius){dx=dx/d*radius;dy=dy/d*radius}
+ const nx=dx/radius,ny=dy/radius;
+ const magnitude=Math.hypot(nx,ny);
+ if(magnitude<.12){joystick.x=0;joystick.y=0}
+ else{joystick.x=nx;joystick.y=ny}
+ $("stick").style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
+}
+const stick=$("joystick");
+stick.addEventListener("pointerdown",e=>{
+ if(joystick.pointer!==null)return;
+ e.preventDefault();joystick.pointer=e.pointerId;
+ if(stick.setPointerCapture)stick.setPointerCapture(e.pointerId);
+ moveJoystick(e);
+});
+stick.addEventListener("pointermove",e=>{if(e.pointerId===joystick.pointer){e.preventDefault();moveJoystick(e)}});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>stick.addEventListener(type,e=>{
+ if(e.pointerId===joystick.pointer){resetJoystick()}
+}));
 window.addEventListener("keydown",e=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
  keys[e.key]=true;
  if(e.key===" "&&!e.repeat)fight();
- if(e.key.toLowerCase()==="h"&&!e.repeat)useItem();
+ if(e.key==="Enter"&&!e.repeat)act();
  if(e.key.toLowerCase()==="p"&&!e.repeat)togglePause();
 });
 window.addEventListener("keyup",e=>{keys[e.key]=false});
 window.addEventListener("blur",()=>{
  Object.keys(keys).forEach(k=>keys[k]=false);
  Object.keys(held).forEach(k=>held[k]=false);
+ resetJoystick();
 });
-document.querySelectorAll("[data-dir]").forEach(btn=>{
- const d=btn.dataset.dir;
- btn.addEventListener("pointerdown",e=>{e.preventDefault();held[d]=true;if(btn.setPointerCapture)btn.setPointerCapture(e.pointerId)});
- ["pointerup","pointercancel","lostpointercapture","pointerleave"].forEach(type=>btn.addEventListener(type,e=>{e.preventDefault();held[d]=false}));
+document.addEventListener("visibilitychange",()=>{
+ lastTime=0;accumulator=0;
+ if(document.hidden)resetJoystick();
 });
-$("start").addEventListener("click",start);
+$("start").addEventListener("click",startBattle);
 $("pause").addEventListener("click",togglePause);
 $("fight").addEventListener("click",fight);
 $("act").addEventListener("click",act);
-$("item").addEventListener("click",useItem);
-$("mercy").addEventListener("click",()=>{if(game.active&&!game.over)say(game.mode==="final"?"فلاوی هنوز تسلیم نشده است.":"هنوز زمان تسلیم‌کردن فلاوی نرسیده است.")});
-reset();
-requestAnimationFrame(frameLoop);
-// The test harness can attach to this API without changing normal gameplay.
-window.__OMEGA_TEST__={getState:()=>game,start,update,reset,act,fight,useItem,spawnSoul:beginSoul};
+$("mercy").addEventListener("click",mercy);
+resetBattle();
+rafId=requestAnimationFrame(loop);
+// Small test surface for repeatable automated tests; it does not alter normal play.
+window.__FLOWEY_TEST__={
+ getState:()=>game,
+ start:startBattle,update,act,fight,mercy,useSaveProgressForNext,
+ spawnBossPattern,spawnSoulWave,beginSoulStage,beginCallTrap,releaseSouls,reset:resetBattle,
+ setMode(mode){game.mode=mode;game.active=true;game.paused=false;game.ended=false;refreshHUD()},
+ clearProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(_){}game.savedSouls=0;game.phase=1;refreshHUD()},
+ getJoystick:()=>({x:joystick.x,y:joystick.y}),
+ moveJoystick
+};
 })();
 </script>
 </body>
