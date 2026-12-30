@@ -165,7 +165,8 @@ function refreshHUD(){
  $("act").classList.toggle("ready",game.actReady&&(game.mode==="soul"||game.mode==="call"));
  $("mercy").disabled=game.mode!=="flowey";
  $("mercy").style.display=game.mode==="flowey"?"inline-block":"none";
- $("fight").textContent=game.mode==="flowey"?"FIGHT":"FIGHT";
+ $("fight").textContent=game.mode==="timing"?"بزن!":"FIGHT";
+ $("fight").classList.toggle("timing-now",game.mode==="timing");
  $("act").textContent=game.mode==="call"?"CALL":"ACT";
 }
 function createState(){
@@ -1009,7 +1010,7 @@ rafId=requestAnimationFrame(loop);
 window.__FLOWEY_TEST__={
  getState:()=>game,
  start:startBattle,update,act,fight,mercy,useSaveProgressForNext,
- spawnBossPattern,spawnSoulWave,beginSoulStage,beginCallTrap,releaseSouls,reset:resetBattle,
+ spawnBossPattern,spawnSoulWave,beginSoulStage,beginCallTrap,releaseSouls,addBeam,updateHazards,reset:resetBattle,
  setMode(mode){game.mode=mode;game.active=true;game.paused=false;game.ended=false;refreshHUD()},
  clearProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(_){}game.savedSouls=0;game.phase=1;refreshHUD()},
  getJoystick:()=>({x:joystick.x,y:joystick.y}),
