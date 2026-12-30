@@ -85,7 +85,11 @@ api.clearProgress();
 api.start();
 assert.equal(state().mode, "bossIntro");
 api.render();
-tick(155);
+tick(50);
+api.render();
+tick(40);
+api.render();
+tick(65);
 assert.equal(state().mode, "boss");
 assert.equal(state().bossVisual.alpha, 1);
 testResults.push("opening: six-SOUL reveal and Omega entrance");
@@ -249,6 +253,15 @@ testResults.push("full six-phase route reaches FINAL in the correct order");
 
 // 8) Final phase lasts 60 seconds, then switches to stronger attacks.
 api.setMode("final");
+assert.equal(elements.get("centerFight").classList.contains("hidden"), false, "FINAL must show central FIGHT");
+assert.equal(elements.get("centerFight").disabled, false);
+assert.equal(elements.get("fight").style.display, "none", "bottom FIGHT should hide during FINAL");
+elements.get("centerFight").listeners.click[0]();
+assert.equal(state().mode, "timing", "central FIGHT should open timing");
+assert.equal(elements.get("centerFight").textContent, "بزن!");
+state().timing.position = 50;
+elements.get("centerFight").listeners.click[0]();
+assert.equal(state().mode, "final", "central timing tap should perform the hit");
 state().bossHp = state().bossMax;
 state().finalClock = 0;
 state().finalAttackClock = 0;
@@ -271,6 +284,7 @@ assert.equal(state().bossVisual.alpha, 1);
 ticks(166);
 assert.equal(state().mode, "final");
 assert.equal(state().bossVisual.alpha, 1);
+assert.equal(elements.get("centerFight").classList.contains("hidden"), false);
 testResults.push("saved six-soul resume opens directly into visible FINAL");
 
 // 9) Defeat -> retreat -> 32 FILE 3 reload cycles -> FILE 6 ring.
@@ -313,6 +327,8 @@ for (let i = 0; i < 210; i++) api.updateRebellion();
 assert.equal(state().mode, "flowey");
 assert.equal(state().bossHp, 0);
 assert.equal(state().hp, state().maxHp);
+assert.equal(elements.get("centerFight").classList.contains("hidden"), true, "central FIGHT should hide after normal Flowey returns");
+assert.equal(elements.get("fight").style.display, "inline-block", "normal Flowey should use the regular action row");
 api.render();
 testResults.push("failed save -> six-SOUL rebellion -> ordinary Flowey");
 
