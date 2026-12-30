@@ -1181,6 +1181,7 @@ window.__FLOWEY_TEST__={
  getState:()=>game,
  start:startBattle,update,act,fight,mercy,useSaveProgressForNext,
  spawnBossPattern,spawnSoulWave,beginSoulStage,beginCallTrap,releaseSouls,addBeam,updateHazards,reset:resetBattle,
+ beginReload,beginStoryReload,beginLockedDeath,beginSoulRescue,beginAfterDeath,beginFinalSouls,
  setMode(mode){game.mode=mode;game.active=true;game.paused=false;game.ended=false;refreshHUD()},
  clearProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(_){}game.savedSouls=0;game.phase=1;refreshHUD()},
  getJoystick:()=>({x:joystick.x,y:joystick.y}),
