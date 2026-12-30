@@ -31,6 +31,9 @@ h1{font-size:clamp(19px,4.6vw,30px);margin:2px 0;color:#ff5a84;letter-spacing:1p
 .screen{position:relative;border:2px solid #777;border-radius:2px;overflow:hidden;background:#050407;box-shadow:0 8px 28px #0009}
 canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 #dialog{position:absolute;z-index:2;left:50%;top:6px;transform:translateX(-50%);max-width:94%;padding:7px 11px;background:#080609e8;border:1px solid #80717d;color:#f6edf4;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.center-fight{position:absolute;z-index:3;left:50%;top:70%;transform:translate(-50%,-50%);min-width:150px;min-height:62px;padding:13px 24px;background:#8e173c;border:3px solid #ffd56b;color:#fff0aa;font-size:20px;font-weight:bold;box-shadow:0 0 22px #ff315f;touch-action:manipulation}
+.center-fight.hidden{display:none}
+.center-fight:active{transform:translate(-50%,-50%) scale(.94)}
 #overlay{position:absolute;z-index:4;inset:0;background:#000d;display:grid;place-items:center;padding:12px}
 #overlay.hidden{display:none}
 .panel{width:min(100%,420px);padding:17px 18px;text-align:center;background:linear-gradient(145deg,#1e1721,#08070b);border:2px solid #d8cbd6;box-shadow:0 0 25px #9b2858}
@@ -90,6 +93,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 <section class="screen">
  <canvas id="game" width="800" height="600" aria-label="میدان نبرد امگا فلاوی"></canvas>
  <div id="dialog">شش روح درون لوله‌های فلاوی زندانی‌اند...</div>
+ <button id="centerFight" class="center-fight hidden" type="button">FIGHT</button>
  <div id="overlay"><div class="panel">
   <small>THE END OF YOUR JOURNEY</small>
   <h2 id="overlayTitle">امگا فلاوی</h2>
@@ -169,6 +173,8 @@ function refreshHUD(){
  $("mercy").style.display=game.mode==="flowey"?"inline-block":"none";
  $("fight").textContent=game.mode==="timing"?"بزن!":"FIGHT";
  $("fight").classList.toggle("timing-now",game.mode==="timing");
+ $("centerFight").classList.toggle("hidden",!(game.mode==="fightSelect"||game.mode==="finalFight"));
+ $("centerFight").textContent=game.mode==="fightSelect"?"FIGHT":"FIGHT  •  "+Math.ceil(game.bossHp);
  $("act").textContent=game.mode==="call"?"CALL":"ACT";
 }
 function createState(){
@@ -178,7 +184,10 @@ function createState(){
   phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,soulWaveCount:0,saveTrap:null,tvTimer:0,
   soulClock:0,soulWaveClock:0,actReady:false,rewardClock:0,
   invuln:0,score:0,banner:"",bannerTime:0,flash:0,
-  finalClock:0,finalAttackClock:0,finalHealClock:0,damageStep:0,
+  finalClock:0,finalAttackClock:0,finalHealClock:0,damageStep:0,attackFlash:0,playerLocked:false,
+  story:{preDeaths:0,postDeaths:0,deathClock:0,kind:"pre",soulClock:0,hitCount:0},
+  bossVisual:{x:0,y:0,scale:1,alpha:1,expression:"grin",fire:0,hit:0},
+  floweyVisual:{x:400,y:185,scale:1,targetY:185,targetScale:1,smile:1,targetSmile:1},
   timing:{active:false,position:0,direction:1,speed:2.25},
   reload:{step:0,clock:0,ring:[],called:false},
   mercyCount:0,
@@ -239,7 +248,7 @@ function hurt(amount){
  game.invuln=50;
  addParticle(game.player.x,game.player.y,"#ff345e",15);
  refreshHUD();say("قلبت آسیب دید! حرکت کن.");
- if(game.hp<=0)gameOver();
+ if(game.hp<=0&&game.mode!=="lockedDeath")gameOver();
 }
 function gameOver(){
  game.active=false;game.ended=true;game.mode="result";game.timing.active=false;
@@ -284,12 +293,14 @@ function spawnBossPattern(){
    // Three X shots from each upper eye.
    for(const x of [320,480])spawnFanFrom(x,175,3,2.8,"#fff0df",.24,"cross");
   }else if(pick===2){
-   // Short flame bursts from the side arms.
-   for(let side of [-1,1])for(let n=0;n<3;n++){
-    const x=side<0?210:590,y=280+n*25;
-    addBullet(x,y,side*rand(1.7,2.5),rand(-.5,.8),"#ff9b43",9,5,"flame",150);
+   // A visible mouth flare launches a short, readable flame volley.
+   game.bossVisual.fire=48;
+   const base=Math.atan2(game.player.y-232,game.player.x-400);
+   for(let n=0;n<7;n++){
+    const a=base+(n-3)*.13;
+    addBullet(400,232,Math.cos(a)*2.65,Math.sin(a)*2.65,"#ff9b43",9,5,"flame",155);
    }
-   announce("شعله‌های بازوها!",60);
+   announce("فلاوی از دهانش آتش پرتاب می‌کند!",60);
   }else if(pick===3){
    // Telegraph circle then pellets close in and scatter.
    const x=game.player.x,y=game.player.y;
@@ -411,6 +422,16 @@ function act(){
 }
 function fight(){
  if(!game.active||game.paused||game.ended)return;
+ if(game.mode==="fightSelect"||game.mode==="finalFight"){
+  if(game.mode==="fightSelect"){game.mode="finalFight";say("FIGHT انتخاب شد! هر بار دکمه مرکزی را بزن تا به فلاوی ضربه بزنی.");}
+  const damage=1350;game.bossHp=Math.max(0,game.bossHp-damage);game.story.hitCount++;
+  game.bossVisual.hit=16;game.attackFlash=18;
+  addParticle(400,165,"#fff1a0",28);addParticle(400,215,"#ff315f",18);
+  say("ضربه FIGHT وارد شد! "+damage+" آسیب.");
+  refreshHUD();
+  if(game.bossHp<=0)beginAfterDeath();
+  return;
+ }
  if(game.mode==="final"){
   game.mode="timing";game.timing.active=true;game.timing.position=0;game.timing.direction=1;
   say("وقتی نشانگر به وسط نوار رسید، دوباره FIGHT را بزن!");
@@ -447,6 +468,8 @@ function mercy(){
   "لبخندش کم‌کم محو می‌شود.",
   "فلاوی: چرا این کار را می‌کنی؟"
  ];
+ if(game.mercyCount>=5&&game.mercyCount<7){game.floweyVisual.targetY=150;game.floweyVisual.targetScale=.82}
+ if(game.mercyCount>=7){game.floweyVisual.targetSmile=0}
  if(game.mercyCount>=13){
   game.active=false;game.ended=true;game.mode="result";
   setOverlay("فلاوی فرار کرد","به‌جای نابودکردنش، به او رحم کردی.","شروع دوباره");
@@ -460,12 +483,92 @@ function useSaveProgressForNext(){
  refreshHUD();
 }
 function beginReload(){
- game.mode="reload";game.reload={step:0,clock:0,ring:[],called:false,attackIndex:0};
- game.timing.active=false;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
- game.bossHp=game.bossMax;game.hp=game.maxHp;game.invuln=30;
- game.banner="FILE 3 LOADED";game.bannerTime=150;
- say("فلاوی فایل ذخیره را بارگذاری کرد... هنوز تمام نشده!");
- refreshHUD();
+ game.mode="retreat";game.story.deathClock=0;game.playerLocked=false;game.bossVisual.expression="neutral";
+ game.bossVisual.fire=0;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.banner="فلاوی عقب می‌رود...";game.bannerTime=110;
+ say("لبخند فلاوی محو می‌شود؛ او واقعاً به عقب می‌رود...");refreshHUD();
+}
+function beginStoryReload(){
+ game.mode="storyReload";game.story.deathClock=0;game.playerLocked=true;game.hp=game.maxHp;game.bossHp=game.bossMax;
+ game.invuln=0;game.bossVisual.alpha=.15;game.bossVisual.scale=.72;game.bossVisual.y=-105;
+ game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.tvTimer=0;game.banner="FILE 3 LOADED";game.bannerTime=140;
+ say("فلاوی از فایل ذخیره قبلی برمی‌گردد... قلب قفل شده است!");refreshHUD();
+}
+function beginLockedDeath(kind){
+ game.mode="lockedDeath";game.story.kind=kind;game.story.deathClock=0;game.playerLocked=true;
+ game.hp=game.maxHp;game.invuln=0;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.banner="قلب قفل شده است";game.bannerTime=125;
+ say(kind==="pre"?"فلاوی دوباره حمله می‌کند؛ این بار قلب نمی‌تواند حرکت کند!":"فلاوی دیگر سیو نمی‌کند؛ قلب دوباره در دام افتاده است!");refreshHUD();
+}
+function beginSoulRescue(){
+ game.mode="soulRescue";game.story.soulClock=0;game.playerLocked=false;game.hp=game.maxHp;game.invuln=80;
+ game.bossHp=6500;game.bossVisual.alpha=1;game.bossVisual.scale=1;game.bossVisual.x=0;game.bossVisual.y=0;game.bossVisual.expression="angry";
+ game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;game.pickups.length=0;
+ for(let i=0;i<6;i++)addParticle(400,160,SOULS[i].color,30);
+ game.banner="شش روح علیه فلاوی متحد می‌شوند!";game.bannerTime=170;
+ say("شش روح به فلاوی حمله می‌کنند و تو را درمان می‌کنند!");refreshHUD();
+}
+function beginAfterDeath(){
+ game.story.postDeaths=0;game.bossHp=0;game.playerLocked=true;beginLockedDeath("post");
+}
+function beginFinalSouls(){
+ game.mode="finalSouls";game.story.soulClock=0;game.playerLocked=true;game.hp=game.maxHp;game.invuln=80;
+ game.bossVisual.expression="neutral";game.bossVisual.alpha=1;game.bossVisual.y=-35;game.bossVisual.scale=.88;
+ game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.banner="روح‌ها قدرت فلاوی را می‌گیرند...";game.bannerTime=180;
+ say("شش روح برای آخرین بار به فلاوی حمله می‌کنند!");refreshHUD();
+}
+function updateRetreat(){
+ const t=++game.story.deathClock,p=clamp(t/100,0,1),ease=p*p*(3-2*p);
+ game.bossVisual.y=-125*ease;game.bossVisual.scale=1-.32*ease;game.bossVisual.alpha=1-.25*ease;
+ if(t>=100)beginStoryReload();
+}
+function updateStoryReload(){
+ const t=++game.story.deathClock;game.bossVisual.alpha=Math.min(1,.15+t/80);
+ if(t>=95){game.bossVisual.alpha=1;beginLockedDeath("pre");}
+}
+function updateLockedDeath(){
+ const t=++game.story.deathClock;
+ if(t<=105&&t%35===0){
+  game.hp=Math.max(0,game.hp-17);game.invuln=0;
+  game.bossVisual.fire=22;
+  const base=Math.atan2(game.player.y-232,game.player.x-400);
+  for(let n=0;n<5;n++){const a=base+(n-2)*.2;addBullet(400,232,Math.cos(a)*3.3,Math.sin(a)*3.3,"#ff8b39",10,1,"flame",90)}
+  addParticle(game.player.x,game.player.y,"#ff315f",12);
+  say("حمله فلاوی به قلب قفل‌شده برخورد کرد!");refreshHUD();
+  if(game.hp<=0){game.story.deathClock=119;say("قلب از کار افتاد...");}
+ }
+ if(game.story.deathClock>=165){
+  if(game.story.kind==="pre"){
+   game.story.preDeaths++;
+   if(game.story.preDeaths<3)beginStoryReload();else beginSoulRescue();
+  }else{
+   game.story.postDeaths++;
+   if(game.story.postDeaths<3)beginLockedDeath("post");else beginFinalSouls();
+  }
+ }
+}
+function updateSoulRescue(){
+ const t=++game.story.soulClock;
+ if(t%9===0){
+  const i=Math.floor(t/9)%6,a=t*.12;
+  addParticle(400+Math.cos(a)*95,165+Math.sin(a)*48,SOULS[i].color,5);
+ }
+ game.bossVisual.hit=t%24<8?10:0;
+ if(t>=165){game.mode="fightSelect";game.playerLocked=false;game.invuln=25;game.bossVisual.expression="angry";
+  say("روح‌ها قلبت را درمان کردند! حالا FIGHT وسط میدان را انتخاب کن.");announce("FIGHT • ضربه نهایی",150);refreshHUD();}
+}
+function updateFinalSouls(){
+ const t=++game.story.soulClock,p=clamp(t/165,0,1);
+ game.bossVisual.y=-35-70*p;game.bossVisual.scale=.88-.2*p;game.bossVisual.alpha=1-.78*p;
+ if(t%8===0){for(let i=0;i<6;i++){const a=t*.035+i*Math.PI/3;addParticle(400+Math.cos(a)*125,165+Math.sin(a)*55,SOULS[i].color,3)}}
+ if(t>=165){game.mode="flowey";game.playerLocked=false;game.hp=game.maxHp;game.bossHp=0;
+  game.floweyVisual.x=400;game.floweyVisual.y=185;game.floweyVisual.scale=1;game.floweyVisual.targetY=185;game.floweyVisual.targetScale=1;game.floweyVisual.smile=1;game.floweyVisual.targetSmile=1;
+  say("امگا فلاوی فروپاشید و فلاوی معمولی باقی ماند. حالا می‌توانی تصمیم بگیری.");refreshHUD();}
+}
+function updateFloweyVisual(){
+ const v=game.floweyVisual;v.y+=(v.targetY-v.y)*.08;v.scale+=(v.targetScale-v.scale)*.08;v.smile+=(v.targetSmile-v.smile)*.12;
 }
 function beginCallTrap(){
  game.mode="call";game.reload.ring=[];game.reload.called=false;game.reload.clock=0;
@@ -593,7 +696,14 @@ function update(){
  if(game.flash>0)game.flash--;
  if(game.bannerTime>0){game.bannerTime--;if(!game.bannerTime)game.banner=""}
  movePlayer();
+ if(game.bossVisual.fire>0)game.bossVisual.fire--;if(game.bossVisual.hit>0)game.bossVisual.hit--;if(game.attackFlash>0)game.attackFlash--;
+ if(game.mode==="flowey")updateFloweyVisual();
  switch(game.mode){
+  case "retreat":updateRetreat();break;
+  case "storyReload":updateStoryReload();break;
+  case "lockedDeath":updateLockedDeath();break;
+  case "soulRescue":updateSoulRescue();break;
+  case "finalSouls":updateFinalSouls();break;
   case "boss":updateBoss();break;
   case "soul":updateSoul();break;
   case "reward":updateReward();break;
@@ -619,6 +729,7 @@ function update(){
  if(game.frame%8===0)refreshHUD();
 }
 function movePlayer(){
+ if(game.playerLocked)return;
  let x=joystick.x,y=joystick.y;
  if(Math.abs(x)<.08)x=0;if(Math.abs(y)<.08)y=0;
  x+=((keys.ArrowRight||keys.d)?1:0)-((keys.ArrowLeft||keys.a)?1:0);
@@ -791,12 +902,22 @@ function drawBoss(){
   }
   ctx.fillStyle="#cf183e";ctx.fillRect(363,tvY+27,10,8);ctx.fillRect(427,tvY+27,10,8);
   ctx.fillStyle="#fff";ctx.fillRect(366,tvY+28,4,4);ctx.fillRect(430,tvY+28,4,4);
-  ctx.fillStyle="#111";ctx.fillRect(371,tvY+48,58,7);
+  const laugh=Math.sin(game.frame*.32);
+  ctx.strokeStyle=game.bossVisual.expression==="neutral"?"#ddd6df":"#f12c55";ctx.lineWidth=3;ctx.beginPath();
+  if(game.bossVisual.expression==="neutral"){ctx.moveTo(375,tvY+52);ctx.lineTo(425,tvY+52)}
+  else{ctx.moveTo(370,tvY+46);ctx.quadraticCurveTo(400,tvY+61+Math.max(0,laugh)*8,430,tvY+46)}
+  ctx.stroke();
+  if(game.bossVisual.expression!=="neutral"&&Math.floor(game.frame/28)%2===0){ctx.fillStyle="#ff6685";ctx.font="bold 10px monospace";ctx.textAlign="center";ctx.fillText("HA HA",400,tvY+12)}
  }
  ctx.fillStyle="#afa8b2";ctx.fillRect(377,tvY+84,46,6);
  // small roots underneath
  ctx.strokeStyle="#478344";ctx.lineWidth=6;
  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(400+i*14,250+bob);ctx.quadraticCurveTo(400+i*26,260,400+i*36,270);ctx.stroke()}
+ if(game.bossVisual.fire>0){
+  const pulse=1+Math.sin(game.frame*.8)*.22;ctx.save();ctx.translate(400,231+bob);ctx.scale(pulse,pulse);
+  ctx.fillStyle="#ff7b25";ctx.shadowColor="#ff3c16";ctx.shadowBlur=22;ctx.beginPath();ctx.moveTo(-18,0);ctx.quadraticCurveTo(-9,-28,0,-37);ctx.quadraticCurveTo(9,-20,18,0);ctx.quadraticCurveTo(0,12,-18,0);ctx.fill();
+  ctx.fillStyle="#ffe28a";ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(-3,-17,0,-22);ctx.quadraticCurveTo(7,-10,8,0);ctx.fill();ctx.restore();
+ }
  ctx.restore();
 }
 function drawSoulProps(){
@@ -891,6 +1012,10 @@ function drawArena(){
   ctx.globalAlpha=Math.max(0,p.life/36);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
  }
  ctx.globalAlpha=1;
+ if(game.playerLocked){
+  ctx.strokeStyle="#ff6c76";ctx.lineWidth=3;ctx.beginPath();ctx.arc(game.player.x,game.player.y,20+Math.sin(game.frame*.18)*2,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#ff9aa5";ctx.font="bold 13px Tahoma";ctx.textAlign="center";ctx.fillText("قلب قفل شده است",400,arena.y+arena.h-14);
+ }
  if(game.mode==="soul"&&game.actReady){
   ctx.fillStyle="#ffe16b";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText("ACT  ←  از روح کمک بخواه",400,arena.y+arena.h-14);
  }
@@ -919,11 +1044,12 @@ function drawArena(){
  }
 }
 function drawNormalFlowey(){
- ctx.save();ctx.translate(400,185);
+ const v=game.floweyVisual;ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.scale,v.scale);
  for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.fillStyle="#f3d65a";ctx.beginPath();ctx.ellipse(0,-31,14,28,0,0,Math.PI*2);ctx.fill();ctx.restore()}
  ctx.fillStyle="#f5eee0";ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#151015";ctx.beginPath();ctx.arc(-7,-5,3,0,Math.PI*2);ctx.arc(7,-5,3,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#151015";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,7,7,.15,Math.PI-.15);ctx.stroke();
+ ctx.strokeStyle="#151015";ctx.lineWidth=2;ctx.beginPath();
+ if(v.smile>.5)ctx.arc(0,4,8,.15,Math.PI-.15);else{ctx.moveTo(-7,8);ctx.lineTo(7,8)}ctx.stroke();
  ctx.strokeStyle="#4b9a49";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,72);ctx.stroke();
  ctx.restore();
 }
@@ -931,7 +1057,10 @@ function render(){
  ctx.clearRect(0,0,W,H);
  drawBackground();
  if(game.mode==="flowey"){drawNormalFlowey();drawArena()}
- else{drawBoss();drawArena()}
+ else{
+  if(game.bossVisual.alpha>0.02){ctx.save();ctx.globalAlpha*=clamp(game.bossVisual.alpha,0,1);ctx.translate(400+game.bossVisual.x,150+game.bossVisual.y);ctx.scale(game.bossVisual.scale,game.bossVisual.scale);ctx.translate(-400,-150);drawBoss();ctx.restore()}
+  drawArena();
+ }
  if(game.bannerTime>0&&game.banner){
   ctx.fillStyle="#ffe9af";ctx.font="bold 16px Tahoma";ctx.textAlign="center";
   ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fillText(game.banner,400,260);ctx.shadowBlur=0;
@@ -1028,6 +1157,7 @@ startButton.addEventListener("click",()=>startFromTouch(null));
 $("clearProgress").addEventListener("click",()=>{if(window.confirm("همه روح‌های ذخیره‌شده پاک شوند؟")){try{localStorage.removeItem(SAVE_KEY)}catch(_){}resetBattle()}});
 $("pause").addEventListener("click",togglePause);
 $("fight").addEventListener("click",fight);
+$("centerFight").addEventListener("click",fight);
 $("act").addEventListener("click",act);
 $("mercy").addEventListener("click",mercy);
 resetBattle();
