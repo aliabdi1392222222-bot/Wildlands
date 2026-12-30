@@ -37,7 +37,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 .panel h2{font-size:clamp(19px,4vw,27px);color:var(--gold);margin:7px 0}
 .panel p{font-size:12px;line-height:1.9;color:#e1d7e0;margin:8px 0 14px}
 .panel small{color:#c2aebe;font-size:10px}
-.primary{background:#8c214c;border-color:#ff91b4;font-weight:bold;padding:11px 27px}
+.primary{background:#8c214c;border-color:#ff91b4;font-weight:bold;padding:11px 27px}.reset-save{display:none;margin:8px auto 0;font-size:10px;background:#17131a;border-color:#6c5b6c;color:#d1c3d0;padding:7px 10px}
 .control-row{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:690px;margin:10px auto 5px;direction:ltr}
 .joystick-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto}
 .joystick-label{font-size:9px;color:#aa9eaa;direction:rtl}
@@ -93,7 +93,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
   <small>THE END OF YOUR JOURNEY</small>
   <h2 id="overlayTitle">امگا فلاوی</h2>
   <p id="overlayText">با جوی‌استیک حرکت کن و از حمله‌ها جاخالی بده. هنگام ظاهرشدن ACT، از روح کمک بخواه. پس از آزادکردن هر شش روح، در مرحله پایانی با FIGHT به فلاوی ضربه بزن.</p>
-  <button class="primary" id="start">شروع نبرد</button>
+  <button class="primary" id="start">شروع نبرد</button><br><button class="reset-save" id="clearProgress" type="button">پاک کردن پیشرفت ذخیره‌شده</button>
  </div></div>
 </section>
 <section class="control-row">
@@ -186,7 +186,7 @@ function resetBattle(){
  const progress=loadProgress();
  game=createState();game.savedSouls=progress;game.phase=Math.min(6,progress+1);
  game.mode="intro";game.active=false;game.bullets=[];game.beams=[];game.bombs=[];game.pickups=[];game.particles=[];
- setOverlay("امگا فلاوی",progress?
+ $("clearProgress").style.display=progress>0?"inline-block":"none";setOverlay("امگا فلاوی",progress?
   "پیشرفت ذخیره‌شده: "+progress+" از ۶ روح. ادامه بده و بقیه روح‌ها را آزاد کن.":"با جوی‌استیک حرکت کن و از حمله‌ها جاخالی بده. هنگام ظاهرشدن ACT، از روح کمک بخواه. پس از آزادکردن هر شش روح، در مرحله پایانی با FIGHT به فلاوی ضربه بزن.",
   progress?"ادامه نبرد":"شروع نبرد");
  $("pause").textContent="توقف";say("شش روح درون لوله‌های فلاوی زندانی‌اند...");
@@ -992,7 +992,7 @@ document.addEventListener("visibilitychange",()=>{
  lastTime=0;accumulator=0;
  if(document.hidden)resetJoystick();
 });
-$("start").addEventListener("click",startBattle);
+$("start").addEventListener("click",startBattle);$("clearProgress").addEventListener("click",()=>{if(window.confirm("همه روح‌های ذخیره‌شده پاک شوند؟")){try{localStorage.removeItem(SAVE_KEY)}catch(_){}resetBattle()}});
 $("pause").addEventListener("click",togglePause);
 $("fight").addEventListener("click",fight);
 $("act").addEventListener("click",act);
