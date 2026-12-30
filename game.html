@@ -235,8 +235,7 @@ function addPickup(x,y,heal=3,color="#6eff9b",life=420){
 }
 function hurt(amount){
  if(game.invuln>0||!game.active)return;
- const minimum=game.mode==="soul"?1:0;
- game.hp=Math.max(minimum,game.hp-amount);
+ game.hp=Math.max(0,game.hp-amount);
  game.invuln=50;
  addParticle(game.player.x,game.player.y,"#ff345e",15);
  refreshHUD();say("قلبت آسیب دید! حرکت کن.");
@@ -470,14 +469,14 @@ function beginReload(){
 }
 function beginCallTrap(){
  game.mode="call";game.reload.ring=[];game.reload.called=false;game.reload.clock=0;
- game.actReady=true;
+ game.actReady=false;
  for(let i=0;i<18;i++){
   const a=i*Math.PI*2/18;
   const b={x:game.player.x+Math.cos(a)*185,y:game.player.y+Math.sin(a)*130,vx:0,vy:0,r:7,damage:6,color:"#ffdf61",life:400,healing:false};
   game.reload.ring.push(b);
  }
  game.banner="CALL FOR HELP";game.bannerTime=160;
- say("فلاوی تو را محاصره کرده. ACT را بزن و کمک بخواه!");
+ say("فلاوی تو را محاصره کرده... از حلقه فرار کن!");
  refreshHUD();
 }
 function releaseSouls(){
@@ -581,7 +580,7 @@ function updateCall(){
   }
  }
  if(!game.reload.called&&game.reload.clock>110){
-  say("فلاوی: کسی به کمکت نمی‌آید... ACT را بزن!");
+  say("فلاوی: کسی به کمکت نمی‌آید... دوباره CALL را بزن!");
   game.actReady=true;refreshHUD();
  }
 }
