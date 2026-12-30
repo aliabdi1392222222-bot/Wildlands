@@ -146,7 +146,9 @@ function saveProgress(){
 }
 function say(t){$("dialog").textContent=t}
 function setOverlay(title,text,button="شروع دوباره"){
- $("overlayTitle").textContent=title;$("overlayText").textContent=text;$("start").textContent=button;$("overlay").classList.remove("hidden");
+ $("overlayTitle").textContent=title;$("overlayText").textContent=text;$("start").textContent=button;
+ $("clearProgress").style.display=game&&game.savedSouls>0?"inline-block":"none";
+ $("overlay").classList.remove("hidden");
 }
 function refreshHUD(){
  $("hpText").textContent=Math.ceil(game.hp)+" / "+game.maxHp;
