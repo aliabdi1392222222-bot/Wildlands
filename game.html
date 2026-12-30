@@ -41,9 +41,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 .control-row{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:690px;margin:10px auto 5px;direction:ltr}
 .joystick-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto}
 .joystick-label{font-size:9px;color:#aa9eaa;direction:rtl}
-#joystick{position:relative;width:116px;height:116px;border-radius:50%;border:2px solid #857386;background:radial-gradient(circle,#2b2430 0%,#17131c 62%,#0a080e 100%);box-shadow:inset 0 0 16px #000b,0 4px 12px #0008;touch-action:none;user-select:none}
+#joystick{position:relative;width:132px;height:132px;border-radius:50%;border:2px solid #857386;background:radial-gradient(circle,#2b2430 0%,#17131c 62%,#0a080e 100%);box-shadow:inset 0 0 16px #000b,0 4px 12px #0008;touch-action:none;user-select:none}
 #joystick:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#c4b7c6;transform:translate(-50%,-50%)}
-#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#b5a8ba,#55475e 72%,#28202e);border:2px solid #c1b4c4;box-shadow:0 3px 10px #000b;pointer-events:none}
+#stick{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#b5a8ba,#55475e 72%,#28202e);border:2px solid #c1b4c4;box-shadow:0 3px 10px #000b;pointer-events:none}
 .action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:0}
 .action-label{font-size:9px;color:#aa9eaa}
 .actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
@@ -65,11 +65,11 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
  #joystick{width:106px;height:106px}
  #stick{width:45px;height:45px}
  .actions{gap:5px}
- .actions button{min-width:76px;padding:12px 8px;font-size:11px}
+ .actions button{min-width:76px;min-height:52px;padding:12px 8px;font-size:11px}
 }
 @media(max-width:350px){
- #joystick{width:94px;height:94px}
- #stick{width:40px;height:40px}
+ #joystick{width:104px;height:104px}
+ #stick{width:44px;height:44px}
  .actions button{min-width:66px;padding:11px 5px;font-size:10px}
 }
 </style>
@@ -131,7 +131,7 @@ const SOULS=[
 const SAVE_KEY="omegaFloweyProgress_v3";
 const held={up:false,down:false,left:false,right:false};
 const keys=Object.create(null);
-const joystick={x:0,y:0,pointer:null};
+const joystick={x:0,y:0,pointer:null,touch:null};
 let game=null,lastTime=0,accumulator=0,rafId=0;
 const STEP=1000/60;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -958,8 +958,15 @@ function loop(time){
  rafId=requestAnimationFrame(loop);
 }
 function resetJoystick(){
- joystick.x=0;joystick.y=0;joystick.pointer=null;
+ joystick.x=0;joystick.y=0;joystick.pointer=null;joystick.touch=null;
  $("stick").style.transform="translate(-50%,-50%)";
+}
+function startFromTouch(e){
+ const now=Date.now();
+ if(now-(window.__floweyLastStart||0)<650)return;
+ window.__floweyLastStart=now;
+ if(e&&e.cancelable)e.preventDefault();
+ startBattle();
 }
 function moveJoystick(e){
  const rect=$("joystick").getBoundingClientRect();
@@ -975,15 +982,28 @@ function moveJoystick(e){
 }
 const stick=$("joystick");
 stick.addEventListener("pointerdown",e=>{
- if(joystick.pointer!==null)return;
+ if(joystick.pointer!==null||joystick.touch!==null)return;
  e.preventDefault();joystick.pointer=e.pointerId;
- if(stick.setPointerCapture)stick.setPointerCapture(e.pointerId);
+ try{stick.setPointerCapture(e.pointerId)}catch(_){}
  moveJoystick(e);
 });
 stick.addEventListener("pointermove",e=>{if(e.pointerId===joystick.pointer){e.preventDefault();moveJoystick(e)}});
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>stick.addEventListener(type,e=>{
- if(e.pointerId===joystick.pointer){resetJoystick()}
+ if(e.pointerId===joystick.pointer)resetJoystick();
 }));
+// Touch fallback for Android browsers/WebViews with incomplete Pointer Events.
+stick.addEventListener("touchstart",e=>{
+ if(joystick.pointer!==null||joystick.touch!==null)return;
+ e.preventDefault();const t=e.changedTouches[0];if(!t)return;
+ joystick.touch=t.identifier;moveJoystick(t);
+},{passive:false});
+stick.addEventListener("touchmove",e=>{
+ if(joystick.touch===null)return;e.preventDefault();
+ for(const t of e.changedTouches)if(t.identifier===joystick.touch){moveJoystick(t);break}
+},{passive:false});
+["touchend","touchcancel"].forEach(type=>stick.addEventListener(type,e=>{
+ for(const t of e.changedTouches)if(t.identifier===joystick.touch){resetJoystick();break}
+},{passive:false}));
 window.addEventListener("keydown",e=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
  keys[e.key]=true;
@@ -1001,7 +1021,11 @@ document.addEventListener("visibilitychange",()=>{
  lastTime=0;accumulator=0;
  if(document.hidden)resetJoystick();
 });
-$("start").addEventListener("click",startBattle);$("clearProgress").addEventListener("click",()=>{if(window.confirm("همه روح‌های ذخیره‌شده پاک شوند؟")){try{localStorage.removeItem(SAVE_KEY)}catch(_){}resetBattle()}});
+const startButton=$("start");
+startButton.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")startFromTouch(e)});
+startButton.addEventListener("touchstart",startFromTouch,{passive:false});
+startButton.addEventListener("click",()=>startFromTouch(null));
+$("clearProgress").addEventListener("click",()=>{if(window.confirm("همه روح‌های ذخیره‌شده پاک شوند؟")){try{localStorage.removeItem(SAVE_KEY)}catch(_){}resetBattle()}});
 $("pause").addEventListener("click",togglePause);
 $("fight").addEventListener("click",fight);
 $("act").addEventListener("click",act);
