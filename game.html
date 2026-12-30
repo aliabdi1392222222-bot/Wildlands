@@ -244,7 +244,7 @@ function gameOver(){
 }
 function announce(text,time=90){game.banner=text;game.bannerTime=time}
 function beginSoulStage(){
- game.mode="soul";game.soulClock=0;game.soulWaveClock=0;game.actReady=false;game.tvTimer=105;
+ game.mode="soul";game.saveTrap=null;game.soulClock=0;game.soulWaveClock=0;game.actReady=false;game.tvTimer=105;
  game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
  game.player.x=400;game.player.y=470;
  announce("WARNING • روح "+(game.savedSouls+1),100);
@@ -404,11 +404,11 @@ function act(){
 function fight(){
  if(!game.active||game.paused||game.ended)return;
  if(game.mode==="final"){
-  if(!game.timing.active){
-   game.mode="timing";game.timing.active=true;game.timing.position=0;game.timing.direction=1;
-   say("وقتی نشانگر به وسط نوار رسید، دوباره FIGHT را بزن!");
-   refreshHUD();return;
-  }
+  game.mode="timing";game.timing.active=true;game.timing.position=0;game.timing.direction=1;
+  say("وقتی نشانگر به وسط نوار رسید، دوباره FIGHT را بزن!");
+  refreshHUD();return;
+ }
+ if(game.mode==="timing"){
   const accuracy=1-Math.min(1,Math.abs(game.timing.position-50)/50);
   const baseDamage=Math.min(1210,185+game.damageStep*90);
   const damage=Math.round(Math.min(1210,baseDamage*(.72+accuracy*.56)));
@@ -489,7 +489,7 @@ function updateBoss(){
 }
 function updateSaveTrap(){
  const t=game.saveTrap;
- if(!t)return;
+ if(!t||game.mode!=="boss")return;
  t.time--;
  if(t.time===35){game.telegraphs.push({type:"save",x:t.x,y:t.y,time:35,done:false});announce("FILE 2? موقعیت قبلی قلب!",45)}
  if(t.time<=0){
