@@ -139,7 +139,7 @@ const soulExpectations = [
   { kind: "shoe" },
   { words: true },
   { kind: "fire" },
-  { kind: "pellet", telegraph: true }
+  { kind: "spark", telegraph: true }
 ];
 for (let soul = 0; soul < 6; soul++) {
   state().savedSouls = soul;
