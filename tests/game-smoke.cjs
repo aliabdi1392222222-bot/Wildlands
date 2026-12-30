@@ -7,9 +7,9 @@ const html = fs.readFileSync(path.join(__dirname, "..", "game.html"), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length, 1, "game.html must contain one inline game script");
 const source = scripts[0][1];
-assert.match(html, /<div id="dialog">[\\s\\S]*?<\\/div>\\s*<section class="screen">/,
+assert.match(html, /<div id="dialog">[\s\S]*?<\/div>\s*<section class="screen">/,
   "status dialog must sit outside the battle screen so it cannot cover the Omega Flowey monitor");
-assert.match(html, /#dialog\\{position:relative;/,
+assert.match(html, /#dialog\{position:relative;/,
   "status dialog must use normal document flow rather than overlaying the canvas");
 assert.match(source, /Keep expression indicators outside the CRT glass/,
   "Flowey expression indicators must be drawn outside the monitor face");
