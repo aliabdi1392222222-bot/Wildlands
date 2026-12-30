@@ -453,7 +453,7 @@ function mercy(){
  }else say(lines[Math.min(lines.length-1,Math.floor((game.mercyCount-1)/2))]);
 }
 function useSaveProgressForNext(){
- game.phase=game.savedSouls+1;game.phaseAttackCount=0;game.patternIndex=0;game.soulWaveCount=0;
+ game.phase=Math.min(6,game.savedSouls+1);game.phaseAttackCount=0;game.patternIndex=0;game.soulWaveCount=0;
  if(game.savedSouls>=6){game.mode="finalIntro";game.finalClock=0;game.banner="THE SOULS ARE FREE";game.bannerTime=180;say("شش روح آزاد شدند! فلاوی دیگر دفاعی ندارد.");}
  else{game.mode="boss";game.attackClock=95;say("فلاوی دوباره حمله می‌کند...");}
  refreshHUD();
@@ -1014,7 +1014,7 @@ window.__FLOWEY_TEST__={
  setMode(mode){game.mode=mode;game.active=true;game.paused=false;game.ended=false;refreshHUD()},
  clearProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(_){}game.savedSouls=0;game.phase=1;refreshHUD()},
  getJoystick:()=>({x:joystick.x,y:joystick.y}),
- moveJoystick
+ render,moveJoystick
 };
 })();
 </script>
