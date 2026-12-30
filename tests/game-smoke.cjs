@@ -170,6 +170,20 @@ assert.equal(state().hp, 1);
 assert.equal(state().mode, "soul");
 testResults.push("SOUL minigame damage is nonlethal");
 
+// Missing ACT must repeat the current soul phase instead of saving it.
+api.setMode("soul");
+state().savedSouls = 0;
+state().soulClock = 179;
+state().soulWaveClock = 0;
+state().actReady = false;
+api.updateSoul();
+assert.equal(state().actReady, true, "ACT prompt should appear at the soul checkpoint");
+state().soulPromptClock = 259;
+api.updateSoul();
+assert.equal(state().mode, "boss", "missed ACT should return to the boss phase");
+assert.equal(state().savedSouls, 0, "missed ACT must not save the soul");
+testResults.push("missed ACT repeats the same soul checkpoint");
+
 // 7) ACT rescues the current SOUL, stores progress, and converts attacks to healing items.
 api.clearProgress();
 for (let soul = 0; soul < 6; soul++) {
@@ -191,6 +205,48 @@ assert.equal(state().savedSouls, 6);
 assert.equal(localStorageMock.getItem("omegaFloweyProgress_v3"), "6");
 testResults.push("six ACT rescues, healing pickups, and persistent progress");
 
+// Full end-to-end route: each boss phase leads to its correct SOUL in order.
+api.clearProgress();
+api.start();
+ticks(155);
+assert.equal(state().mode, "boss");
+for (let soul = 0; soul < 6; soul++) {
+  const phase = soul + 1;
+  state().phase = phase;
+  state().phaseAttackCount = 0;
+  const group = [1, 4].includes(phase) ? 1 : [2, 6].includes(phase) ? 2 : 3;
+  const firstPair = group === 1 ? 6 : group === 2 ? 4 : 2;
+  for (let i = 0; i < firstPair; i++) {
+    state().attackClock = 0;
+    api.updateBoss();
+  }
+  if (group === 3) {
+    assert.equal(state().mode, "bossSave", "phase 3/5 must include FILE 2?");
+    for (let i = 0; i < 82; i++) api.updateBossSaveTrap();
+    for (let i = 0; i < 2; i++) {
+      state().attackClock = 0;
+      api.updateBoss();
+    }
+  }
+  assert.equal(state().mode, "soul", "phase " + phase + " should lead to SOUL " + (soul + 1));
+  assert.equal(state().savedSouls, soul, "SOUL order must remain sequential");
+  state().soulClock = 179;
+  state().soulWaveClock = 0;
+  api.updateSoul();
+  assert.equal(state().actReady, true);
+  api.act();
+  assert.equal(state().mode, "reward");
+  state().pickups.length = 0;
+  api.updateReward();
+  if (soul < 5) assert.equal(state().mode, "boss");
+}
+assert.equal(state().savedSouls, 6);
+assert.equal(state().mode, "finalIntro");
+ticks(166);
+assert.equal(state().mode, "final");
+assert.equal(state().bossVisual.alpha, 1, "Omega must remain visible when resuming at final phase");
+testResults.push("full six-phase route reaches FINAL in the correct order");
+
 // 8) Final phase lasts 60 seconds, then switches to stronger attacks.
 api.setMode("final");
 state().bossHp = state().bossMax;
@@ -205,6 +261,17 @@ tick(1);
 assert.equal(state().finalClock, 3600);
 assert.equal(state().phase, 6);
 testResults.push("final phase: 60-second weakened attack window");
+
+// Resuming a save with six souls must show Omega during FINAL, not leave him off-screen.
+localStorageMock.setItem("omegaFloweyProgress_v3", "6");
+api.reset();
+api.start();
+assert.equal(state().mode, "finalIntro");
+assert.equal(state().bossVisual.alpha, 1);
+ticks(166);
+assert.equal(state().mode, "final");
+assert.equal(state().bossVisual.alpha, 1);
+testResults.push("saved six-soul resume opens directly into visible FINAL");
 
 // 9) Defeat -> retreat -> 32 FILE 3 reload cycles -> FILE 6 ring.
 api.clearProgress();
