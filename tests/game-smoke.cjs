@@ -212,7 +212,7 @@ testResults.push("six ACT rescues, healing pickups, and persistent progress");
 // Full end-to-end route: each boss phase leads to its correct SOUL in order.
 api.clearProgress();
 api.start();
-ticks(155);
+tick(155);
 assert.equal(state().mode, "boss");
 for (let soul = 0; soul < 6; soul++) {
   const phase = soul + 1;
@@ -246,7 +246,7 @@ for (let soul = 0; soul < 6; soul++) {
 }
 assert.equal(state().savedSouls, 6);
 assert.equal(state().mode, "finalIntro");
-ticks(166);
+tick(166);
 assert.equal(state().mode, "final");
 assert.equal(state().bossVisual.alpha, 1, "Omega must remain visible when resuming at final phase");
 testResults.push("full six-phase route reaches FINAL in the correct order");
@@ -281,7 +281,7 @@ api.reset();
 api.start();
 assert.equal(state().mode, "finalIntro");
 assert.equal(state().bossVisual.alpha, 1);
-ticks(166);
+tick(166);
 assert.equal(state().mode, "final");
 assert.equal(state().bossVisual.alpha, 1);
 assert.equal(elements.get("centerFight").classList.contains("hidden"), false);
