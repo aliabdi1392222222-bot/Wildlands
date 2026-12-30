@@ -49,6 +49,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 .actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 .actions button{min-width:85px;padding:13px 10px;font-size:12px;font-weight:bold;letter-spacing:.3px}
 #fight{border-color:#e3a35d;color:#ffd080;background:#342017}
+#fight.timing-now{box-shadow:0 0 14px #ffe16b;transform:scale(1.03)}
 #act{border-color:#e5d16a;color:#ffe773;background:#29230f}
 #act.ready{background:#65520d;box-shadow:0 0 15px #ffe16b}
 #mercy{border-color:#91c9ff;color:#b7dcff;background:#142333}
@@ -171,7 +172,7 @@ function createState(){
  return {
   mode:"intro",active:false,paused:false,ended:false,frame:0,
   hp:50,maxHp:50,bossHp:9950,bossMax:9950,savedSouls:loadProgress(),
-  phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,saveTrap:null,tvTimer:0,
+  phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,soulWaveCount:0,saveTrap:null,tvTimer:0,
   soulClock:0,soulWaveClock:0,actReady:false,rewardClock:0,
   invuln:0,score:0,banner:"",bannerTime:0,flash:0,
   finalClock:0,finalAttackClock:0,finalHealClock:0,damageStep:0,
@@ -222,7 +223,9 @@ function addBullet(x,y,vx,vy,color="#fff",radius=6,damage=4,kind="dot",life=320)
  game.bullets.push({x,y,vx,vy,color,r:radius,damage,kind,life,age:0,bounces:0,hit:false});
 }
 function addBeam(x,y,orientation,warning=45,duration=42,damage=6){
- game.beams.push({x,y,orientation,warning,duration,damage,hit:false});
+ const axis=(orientation==="v"||orientation==="vertical")?"v":"h";
+ if(game.beams.length>=24)return;
+ game.beams.push({x,y,orientation:axis,warning,duration,damage,hit:false});
 }
 function addPickup(x,y,heal=3,color="#6eff9b",life=420){
  game.pickups.push({x,y,vx:rand(-.35,.35),vy:rand(.35,.9),heal,color,life,r:9});
@@ -244,7 +247,7 @@ function gameOver(){
 }
 function announce(text,time=90){game.banner=text;game.bannerTime=time}
 function beginSoulStage(){
- game.mode="soul";game.saveTrap=null;game.soulClock=0;game.soulWaveClock=0;game.actReady=false;game.tvTimer=105;
+ game.mode="soul";game.saveTrap=null;game.soulClock=0;game.soulWaveClock=0;game.soulWaveCount=0;game.actReady=false;game.tvTimer=105;
  game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
  game.player.x=400;game.player.y=470;
  announce("WARNING • روح "+(game.savedSouls+1),100);
@@ -267,7 +270,9 @@ function spawnRadial(x,y,count,speed,color,offset=0,kind="dot"){
 function spawnBossPattern(){
  const phase=game.phase;
  const group=[1,4].includes(phase)?1:[2,6].includes(phase)?2:3;
- const pick=game.patternIndex++% (group===1?6:group===2?4:3);
+ const offset=[4,5,6].includes(phase)?2:0;
+ const pick=(offset+game.phaseAttackCount)%(group===1?6:group===2?4:3);
+ game.patternIndex++;
  if(group===1){
   if(pick===0){
    // Broad X-shaped volley from the lower eyes.
@@ -336,6 +341,7 @@ function spawnBossPattern(){
 }
 function spawnSoulWave(){
  const soul=game.savedSouls;
+ game.soulWaveCount++;
  if(soul===0){
   // Light-blue: diagonal spinning shards with a direction change.
   for(let i=0;i<8;i++){
@@ -345,18 +351,18 @@ function spawnSoulWave(){
  }else if(soul===1){
   // Orange: rotating rings of glove-like energy.
   for(let i=0;i<10;i++){
-   const a=i*Math.PI*2/10+game.soulWaveClock*.018;
+   const a=i*Math.PI*2/10+game.frame*.018;
    addBullet(400+Math.cos(a)*125,420+Math.sin(a)*88,Math.cos(a+1)*1.5,Math.sin(a+1)*1.5,"#ffad61",8,3,"glove",180);
   }
  }else if(soul===2){
   // Blue: star rails; safe gaps move between waves.
-  const gap=Math.floor((game.soulWaveClock/85)%6);
+  const gap=game.soulWaveCount%6;
   for(let i=0;i<8;i++)if(i!==gap){
    addBullet(arena.x+32+i*64,arena.y+22,0,2.9,"#8caeff",7,3,"star",200);
   }
  }else if(soul===3){
   // Purple: word gates cross the arena; leave a changing opening.
-  const gap=Math.floor((game.soulWaveClock/100)%5);
+  const gap=game.soulWaveCount%5;
   game.wordGates.push({side:"left",y:arena.y+25+gap*48,word:["SHADOW","DOUBT","FEAR","TRAP","DARK"][gap],x:arena.x-90,vx:2.1,life:380});
   game.wordGates.push({side:"right",y:arena.y+25+((gap+2)%5)*48,word:["NIGHT","WORRY","LOST","COLD","SAD"][gap],x:arena.x+arena.w+90,vx:-2.1,life:380});
  }else if(soul===4){
@@ -446,7 +452,7 @@ function mercy(){
  }else say(lines[Math.min(lines.length-1,Math.floor((game.mercyCount-1)/2))]);
 }
 function useSaveProgressForNext(){
- game.phase=game.savedSouls+1;game.phaseAttackCount=0;game.patternIndex=0;
+ game.phase=game.savedSouls+1;game.phaseAttackCount=0;game.patternIndex=0;game.soulWaveCount=0;
  if(game.savedSouls>=6){game.mode="finalIntro";game.finalClock=0;game.banner="THE SOULS ARE FREE";game.bannerTime=180;say("شش روح آزاد شدند! فلاوی دیگر دفاعی ندارد.");}
  else{game.mode="boss";game.attackClock=95;say("فلاوی دوباره حمله می‌کند...");}
  refreshHUD();
