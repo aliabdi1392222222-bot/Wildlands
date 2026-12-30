@@ -148,7 +148,7 @@ for (let soul = 0; soul < 6; soul++) {
   api.render();
   const expected = soulExpectations[soul];
   if (expected.kind) {
-    assert.ok(state().bullets.some(b => b.kind === expected.kind),
+    assert.ok(state().projectiles.some(b => b.kind === expected.kind),
       "SOUL " + soul + " should produce " + expected.kind);
   }
   if (expected.words) {
@@ -329,18 +329,18 @@ testResults.push("Flowey mercy sequence: retreat, faded smile, escape");
 // 13) Rendering paths for all new attack skins and scenes.
 api.reset();
 api.start();
-state().bullets.push(...["cross", "star", "shard", "shoe", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
+state().projectiles.push(...["cross", "star", "shard", "shoe", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
   x: 210 + i * 48, y: 390, vx: 1, vy: -1, color: "#ff9b43", r: 8, age: i * 8, kind
 })));
 state().beams.push(
   { x: 310, y: 410, orientation: "v", warning: 0, duration: 20 },
   { x: 0, y: 430, orientation: "h", warning: 10, duration: 20 }
 );
-state().bombs.push({ x: 500, y: 420, vy: 2, r: 9, mode: "fall", timer: 0 });
+state().seedPods.push({ x: 500, y: 420, vy: 2, r: 9, mode: "fall", timer: 0 });
 state().telegraphs.push({ type: "circle", x: 450, y: 420, r: 50, time: 20, done: false });
 state().pickups.push({ x: 370, y: 430, heal: 4, color: "#6aff9d", life: 90, r: 9, kind: "flower" });
 api.render();
-testResults.push("Canvas rendering: all projectile styles, beams, bombs, telegraphs, and pickups");
+testResults.push("Canvas rendering: all projectile styles, beams, seed pods, telegraphs, and pickups");
 
 console.log("PASS: inline JavaScript parses and runs in a mocked browser.");
 for (const result of testResults) console.log("PASS: " + result);
