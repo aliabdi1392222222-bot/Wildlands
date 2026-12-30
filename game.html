@@ -166,17 +166,20 @@ function refreshHUD(){
   chips[i].style.background=i<game.savedSouls?SOULS[i].color:"#403944";
   chips[i].style.color=SOULS[i].color;
  }
- const fightVisible=["final","timing","flowey"].includes(game.mode);
+ const fightVisible=game.mode==="flowey";
+ const centerFightVisible=game.mode==="final"||game.mode==="timing";
  $("fight").style.display=fightVisible?"inline-block":"none";
  $("fight").disabled=!fightVisible;
+ $("centerFight").classList.toggle("hidden",!centerFightVisible);
+ $("centerFight").disabled=!centerFightVisible;
+ $("centerFight").textContent=game.mode==="timing"?"بزن!":"FIGHT";
  $("act").style.display=game.actReady&&(game.mode==="soul"||game.mode==="call")?"inline-block":"none";
  $("act").disabled=!(game.actReady&&(game.mode==="soul"||game.mode==="call"));
  $("act").classList.toggle("ready",game.actReady&&(game.mode==="soul"||game.mode==="call"));
  $("mercy").disabled=game.mode!=="flowey";
  $("mercy").style.display=game.mode==="flowey"?"inline-block":"none";
- $("fight").textContent=game.mode==="timing"?"بزن!":"FIGHT";
- $("fight").classList.toggle("timing-now",game.mode==="timing");
- $("centerFight").classList.add("hidden");
+ $("fight").textContent="FIGHT";
+ $("fight").classList.toggle("timing-now",false);
 }
 function createState(){
  return {
