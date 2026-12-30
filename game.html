@@ -826,8 +826,8 @@ function updateHazards(){
   const b=game.seedPods[i];
   if(b.mode==="fall"){
    b.y+=b.vy;
-   if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(5);b.hit=true;b.mode="bloom;b.timer=28}
-   if(b.y>=arena.y+arena.h-25){b.mode="bloom;b.timer=28;announce("شکوفهٔ انرژی!",30)}
+   if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(5);b.hit=true;b.mode="bloom";b.timer=28}
+   if(b.y>=arena.y+arena.h-25){b.mode="bloom";b.timer=28;announce("شکوفهٔ انرژی!",30)}
   }else{
    b.timer--;
    if(!b.hit&&Math.hypot(game.player.x-b.x,game.player.y-b.y)<44){hurt(5);b.hit=true}
