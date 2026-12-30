@@ -920,6 +920,19 @@ function drawBoss(){
  }
  ctx.restore();
 }
+function drawRescueSouls(){
+ if(game.mode!=="soulRescue"&&game.mode!=="finalSouls")return;
+ const final=game.mode==="finalSouls",t=game.story.soulClock,p=final?clamp(t/165,0,1):0;
+ for(let i=0;i<6;i++){
+  const a=t*.045+i*Math.PI/3,r=final?145*(1-p)+18:142;
+  const x=400+Math.cos(a)*r,y=158+Math.sin(a)*r*.48;
+  ctx.save();ctx.globalAlpha=final?1-p*.25:1;
+  ctx.strokeStyle=SOULS[i].color;ctx.lineWidth=2;ctx.globalAlpha*=.55;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(400,165);ctx.stroke();ctx.globalAlpha=final?1-p*.25:1;
+  ctx.translate(x,y);ctx.rotate(a*.18);ctx.fillStyle=SOULS[i].color;ctx.shadowColor=SOULS[i].color;ctx.shadowBlur=14;
+  ctx.beginPath();ctx.moveTo(0,8);ctx.bezierCurveTo(-16,-3,-10,-16,0,-8);ctx.bezierCurveTo(10,-16,16,-3,0,8);ctx.fill();ctx.restore();
+ }
+}
+
 function drawSoulProps(){
  if(game.mode!=="soul")return;
  const soul=game.savedSouls;ctx.save();
@@ -1059,6 +1072,7 @@ function render(){
  if(game.mode==="flowey"){drawNormalFlowey();drawArena()}
  else{
   if(game.bossVisual.alpha>0.02){ctx.save();ctx.globalAlpha*=clamp(game.bossVisual.alpha,0,1);ctx.translate(400+game.bossVisual.x,150+game.bossVisual.y);ctx.scale(game.bossVisual.scale,game.bossVisual.scale);ctx.translate(-400,-150);drawBoss();ctx.restore()}
+  drawRescueSouls();
   drawArena();
  }
  if(game.bannerTime>0&&game.banner){
