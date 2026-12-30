@@ -525,8 +525,9 @@ function updateRetreat(){
  if(t>=100)beginStoryReload();
 }
 function updateStoryReload(){
- const t=++game.story.deathClock;game.bossVisual.alpha=Math.min(1,.15+t/80);
- if(t>=95){game.bossVisual.alpha=1;beginLockedDeath("pre");}
+ const t=++game.story.deathClock,p=clamp(t/95,0,1),ease=p*p*(3-2*p);
+ game.bossVisual.alpha=.15+.85*ease;game.bossVisual.y=-105*(1-ease);game.bossVisual.scale=.72+.28*ease;
+ if(t>=95){game.bossVisual.alpha=1;game.bossVisual.y=0;game.bossVisual.scale=1;game.bossVisual.expression="grin";beginLockedDeath("pre");}
 }
 function updateLockedDeath(){
  const t=++game.story.deathClock;
