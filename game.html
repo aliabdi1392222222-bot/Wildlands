@@ -159,7 +159,7 @@ function refreshHUD(){
   chips[i].style.background=i<game.savedSouls?SOULS[i].color:"#403944";
   chips[i].style.color=SOULS[i].color;
  }
- $("fight").disabled=!(game.mode==="final"||game.mode==="flowey");
+ $("fight").disabled=!(game.mode==="final"||game.mode==="timing"||game.mode==="flowey");
  $("act").disabled=!(game.actReady&&(game.mode==="soul"||game.mode==="call"));
  $("act").classList.toggle("ready",game.actReady&&(game.mode==="soul"||game.mode==="call"));
  $("mercy").disabled=game.mode!=="flowey";
@@ -171,7 +171,7 @@ function createState(){
  return {
   mode:"intro",active:false,paused:false,ended:false,frame:0,
   hp:50,maxHp:50,bossHp:9950,bossMax:9950,savedSouls:loadProgress(),
-  phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,
+  phase:Math.min(6,loadProgress()+1),phaseAttackCount:0,attackClock:88,patternIndex:0,saveTrap:null,tvTimer:0,
   soulClock:0,soulWaveClock:0,actReady:false,rewardClock:0,
   invuln:0,score:0,banner:"",bannerTime:0,flash:0,
   finalClock:0,finalAttackClock:0,finalHealClock:0,damageStep:0,
@@ -244,7 +244,7 @@ function gameOver(){
 }
 function announce(text,time=90){game.banner=text;game.bannerTime=time}
 function beginSoulStage(){
- game.mode="soul";game.soulClock=0;game.soulWaveClock=0;game.actReady=false;
+ game.mode="soul";game.soulClock=0;game.soulWaveClock=0;game.actReady=false;game.tvTimer=105;
  game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
  game.player.x=400;game.player.y=470;
  announce("WARNING • روح "+(game.savedSouls+1),100);
@@ -327,7 +327,7 @@ function spawnBossPattern(){
    game.telegraphs.push({type:"vines",lane:clamp(Math.round((game.player.x-arena.x)/arena.w*6),0,6),time:50,done:false});
    announce("ریشه‌ها نزدیک می‌شوند!",55);
   }else{
-   game.saveTrap={time:75,x:game.player.x,y:game.player.y,used:false};
+   game.saveTrap={time:105,x:game.player.x,y:game.player.y,used:false};
    announce("FILE 2? • ذخیره بارگذاری می‌شود...",75);
    say("فلاوی موقعیت قلب را ذخیره کرد!");
   }
@@ -383,7 +383,7 @@ function act(){
   // SOUL changes hostile attacks into green healing items.
   for(let i=0;i<7;i++){
    const a=i*Math.PI*2/7;
-   game.pickups.push({x:400+Math.cos(a)*115,y:390+Math.sin(a)*70,vx:-Math.cos(a)*.65,vy:-.9,heal:4,color:"#6aff9d",life:360,r:9});
+   game.pickups.push({x:400+Math.cos(a)*115,y:390+Math.sin(a)*70,vx:-Math.cos(a)*.65,vy:-.9,heal:4,color:"#6aff9d",life:360,r:9,kind:["bandage","glove","note","hope","egg","flower"][index]});
   }
   game.hp=Math.min(game.maxHp,game.hp+4);
   addParticle(400,175,SOULS[index].color,26);
@@ -410,7 +410,8 @@ function fight(){
    refreshHUD();return;
   }
   const accuracy=1-Math.min(1,Math.abs(game.timing.position-50)/50);
-  const damage=Math.round(180+accuracy*380);
+  const baseDamage=Math.min(1210,185+game.damageStep*90);
+  const damage=Math.round(Math.min(1210,baseDamage*(.72+accuracy*.56)));
   game.bossHp=Math.max(0,game.bossHp-damage);
   game.damageStep++;game.score+=Math.round(accuracy*1000);
   game.timing.active=false;game.mode="final";
@@ -471,7 +472,7 @@ function beginCallTrap(){
  refreshHUD();
 }
 function releaseSouls(){
- game.mode="rebellion";game.reload.ring.length=0;game.bullets.length=0;
+ game.mode="rebellion";game.reload.ring.length=0;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;game.pickups.length=0;
  game.hp=game.maxHp;game.bossHp=0;
  for(let i=0;i<6;i++)addParticle(400,155,SOULS[i].color,25);
  game.banner="THE SOULS REBEL";game.bannerTime=180;
@@ -484,6 +485,17 @@ function updateBoss(){
   spawnBossPattern();
   game.attackClock=108;
   if(game.phaseAttackCount>=2){beginSoulStage();return}
+ }
+}
+function updateSaveTrap(){
+ const t=game.saveTrap;
+ if(!t)return;
+ t.time--;
+ if(t.time===35){game.telegraphs.push({type:"save",x:t.x,y:t.y,time:35,done:false});announce("FILE 2? موقعیت قبلی قلب!",45)}
+ if(t.time<=0){
+  const tx=clamp(t.x,arena.x+25,arena.x+arena.w-25);
+  for(let i=0;i<5;i++)addBullet(tx+(i-2)*18,arena.y-8,(i-2)*.15,3.1,"#a6e68d",7,5,"vine");
+  game.saveTrap=null;announce("فلاوی موقعیت ذخیره‌شده را بارگذاری کرد!",65);
  }
 }
 function updateSoul(){
@@ -527,15 +539,8 @@ function updateTiming(){
 }
 function updateReload(){
  game.reload.clock++;
- if(game.reload.step===0){
-  if(game.reload.clock%9===0){
-   game.reload.step++;
-   game.banner="FILE "+(game.reload.step%2? "3":"6")+" LOADING...";
-   game.bannerTime=9;
-   if(game.reload.step>=16){game.reload.step=1;game.reload.clock=120}
-  }
-  if(game.reload.clock>240){game.reload.step=2;game.reload.clock=0;beginCallTrap()}
- }
+ if(game.reload.clock%7===0){game.reload.step++;game.banner="FILE "+(game.reload.step%2?"3":"6")+" LOADING...";game.bannerTime=7}
+ if(game.reload.clock>=150){game.reload.step=99;beginCallTrap()}
 }
 function updateCall(){
  game.reload.clock++;
@@ -562,6 +567,8 @@ function updateCall(){
 function update(){
  if(!game.active||game.paused||game.ended)return;
  game.frame++;
+ if(game.tvTimer>0)game.tvTimer--;
+ updateSaveTrap();
  if(game.invuln>0)game.invuln--;
  if(game.flash>0)game.flash--;
  if(game.bannerTime>0){game.bannerTime--;if(!game.bannerTime)game.banner=""}
@@ -635,7 +642,7 @@ function updateHazards(){
   const b=game.bombs[i];
   if(b.mode==="fall"){
    b.y+=b.vy;
-   if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(5);b.mode="blast";b.timer=0}
+   if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<b.r+game.player.r){hurt(5);b.hit=true;b.mode="blast";b.timer=28}
    if(b.y>=arena.y+arena.h-25){b.mode="blast";b.timer=28;announce("انفجار دانه!",30)}
   }else{
    b.timer--;
@@ -658,7 +665,7 @@ function updateHazards(){
     addBeam(x,arena.y,"vertical",0,42,6);
     if(t.lane>0)addBeam(x-30,arena.y,"vertical",0,34,5);
     if(t.lane<6)addBeam(x+30,arena.y,"vertical",0,34,5);
-   }else if(t.type==="crosshair"){
+   }else if(t.type==="crosshair"||t.type==="save"){
     spawnFanFrom(t.x,t.y,5,2.7,"#ffe66a",.12,"pellet");
    }
   }
@@ -667,7 +674,7 @@ function updateHazards(){
  for(let i=game.wordGates.length-1;i>=0;i--){
   const w=game.wordGates[i];w.x+=w.vx;w.life--;
   const width=72,height=27;
-  if(Math.abs(game.player.x-w.x)<width/2+game.player.r&&Math.abs(game.player.y-w.y)<height/2+game.player.r)hurt(3);
+  if(!w.hit&&Math.abs(game.player.x-w.x)<width/2+game.player.r&&Math.abs(game.player.y-w.y)<height/2+game.player.r){hurt(3);w.hit=true}
   if(w.life<=0||w.x<arena.x-110||w.x>arena.x+arena.w+110)game.wordGates.splice(i,1);
  }
  for(let i=game.pickups.length-1;i>=0;i--){
@@ -752,7 +759,7 @@ function drawBoss(){
  ctx.fillStyle="#27232c";ctx.strokeStyle="#9a929d";ctx.lineWidth=5;
  ctx.fillRect(332,tvY,136,83);ctx.strokeRect(332,tvY,136,83);
  ctx.fillStyle="#05040a";ctx.fillRect(342,tvY+9,116,60);
- if(game.tvWarning>0){
+ if(game.tvTimer>0){
   ctx.fillStyle="#d31837";ctx.fillRect(344,tvY+11,112,56);
   ctx.fillStyle="#fff0b7";ctx.font="bold 18px monospace";ctx.textAlign="center";ctx.fillText("WARNING",400,tvY+37);
   ctx.fillStyle=SOULS[Math.min(5,game.savedSouls)].color;ctx.fillRect(394,tvY+45,12,12);
@@ -770,6 +777,21 @@ function drawBoss(){
  // small roots underneath
  ctx.strokeStyle="#478344";ctx.lineWidth=6;
  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(400+i*14,250+bob);ctx.quadraticCurveTo(400+i*26,260,400+i*36,270);ctx.stroke()}
+ ctx.restore();
+}
+function drawSoulProps(){
+ if(game.mode!=="soul")return;
+ const soul=game.savedSouls;ctx.save();
+ if(soul===2){
+  ctx.strokeStyle="#6e9eff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(arena.x+25,arena.y+50);ctx.lineTo(arena.x+arena.w-25,arena.y+50);ctx.stroke();
+  ctx.fillStyle="#9fc5ff";ctx.beginPath();ctx.ellipse(arena.x+arena.w-54,arena.y+95,10,23,.4,0,Math.PI*2);ctx.ellipse(arena.x+arena.w-35,arena.y+95,10,23,-.4,0,Math.PI*2);ctx.fill();
+ }else if(soul===3){
+  for(const x of [arena.x+12,arena.x+arena.w-42]){ctx.fillStyle="#694b8e";ctx.strokeStyle="#d9c6ed";ctx.lineWidth=2;ctx.fillRect(x,arena.y+25,30,arena.h-50);ctx.strokeRect(x,arena.y+25,30,arena.h-50);for(let y=arena.y+38;y<arena.y+arena.h-25;y+=26){ctx.beginPath();ctx.moveTo(x+5,y);ctx.lineTo(x+25,y);ctx.stroke()}}
+ }else if(soul===4){
+  for(const x of [arena.x+95,400,arena.x+arena.w-95]){ctx.fillStyle="#a1a6ac";ctx.strokeStyle="#e5ebed";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,arena.y+35,23,9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x+18,arena.y+35);ctx.lineTo(x+34,arena.y+45);ctx.stroke()}
+ }else if(soul===5){
+  ctx.strokeStyle="#d9b94a";ctx.lineWidth=5;ctx.beginPath();ctx.arc(400,arena.y+30,25,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#ff5b5b";ctx.beginPath();ctx.arc(game.player.x,game.player.y,18,0,Math.PI*2);ctx.stroke();
+ }
  ctx.restore();
 }
 function drawStar(x,y,r,color,rotation=0){
@@ -800,6 +822,7 @@ function drawBullet(b){
 }
 function drawArena(){
  ctx.fillStyle="#030205";ctx.fillRect(arena.x,arena.y,arena.w,arena.h);
+ drawSoulProps();
  ctx.strokeStyle="#f3edf1";ctx.lineWidth=4;ctx.strokeRect(arena.x,arena.y,arena.w,arena.h);
  for(const b of game.bullets)drawBullet(b);
  for(const beam of game.beams){
@@ -823,7 +846,7 @@ function drawArena(){
    ctx.beginPath();ctx.moveTo(x+30,arena.y);ctx.lineTo(x+30,arena.y+arena.h);ctx.stroke();
   }
   if(t.type==="crosshair"){
-   ctx.beginPath();ctx.arc(t.x,t.y,18,0,Math.PI*2);ctx.moveTo(t.x-28,t.y);ctx.lineTo(t.x+28,t.y);ctx.moveTo(t.x,t.y-28);ctx.lineTo(t.x,t.y+28);ctx.stroke();
+   ctx.beginPath();ctx.arc(t.x,t.y,t.type==="save"?22:18,0,Math.PI*2);ctx.moveTo(t.x-28,t.y);ctx.lineTo(t.x+28,t.y);ctx.moveTo(t.x,t.y-28);ctx.lineTo(t.x,t.y+28);ctx.stroke();
   }
   ctx.restore();
  }
@@ -834,7 +857,9 @@ function drawArena(){
  for(const p of game.pickups){
   ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=12;
   ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-  ctx.fillStyle="#06351b";ctx.font="bold 10px Tahoma";ctx.textAlign="center";ctx.fillText("+",0,4);ctx.restore();
+  ctx.fillStyle="#06351b";ctx.font="bold 10px Tahoma";ctx.textAlign="center";
+  const glyph={bandage:"+",glove:"✓",note:"♪",hope:"H",egg:"○",flower:"✿",heart:"+"}[p.kind]||"+";
+  ctx.fillText(glyph,0,4);ctx.restore();
  }
  // player heart
  if(!(game.invuln>0&&Math.floor(game.frame/4)%2===0)){
