@@ -104,6 +104,9 @@ assert.equal(state().mode, "storyReload", "retreat must lead to save-file reload
 ticks(95);
 assert.equal(state().mode, "lockedDeath", "save reload must lock the heart");
 assert.equal(state().playerLocked, true);
+assert.equal(state().bossVisual.y, 0, "reloaded boss must return to its original vertical position");
+assert.equal(state().bossVisual.scale, 1, "reloaded boss must return to its original size");
+assert.equal(state().bossVisual.alpha, 1, "reloaded boss must be fully visible");
 
 const before = { x: state().player.x, y: state().player.y };
 api.moveJoystick({ clientX: 110, clientY: 60 });
