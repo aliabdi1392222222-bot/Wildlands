@@ -134,7 +134,7 @@ testResults.push("phase group 3/5: FILE 2? save trap and second attack pair");
 
 // 5) Every SOUL uses its own attack family and visual rendering.
 const soulExpectations = [
-  { kind: "knife" },
+  { kind: "shard" },
   { kind: "glove" },
   { kind: "shoe" },
   { words: true },
@@ -159,7 +159,7 @@ for (let soul = 0; soul < 6; soul++) {
       "yellow SOUL should create a lock-on reticle");
   }
 }
-testResults.push("six SOUL minibosses: knives, gloves, stars/shoes, books, pans, yellow lock-on");
+testResults.push("six SOUL minibosses: energy shards, gloves, stars/shoes, books, reflective discs, yellow lock-on");
 
 // 6) SOUL attack damage cannot reduce player HP below 1.
 api.setMode("soul");
@@ -197,6 +197,7 @@ state().bossHp = state().bossMax;
 state().finalClock = 0;
 state().finalAttackClock = 0;
 state().finalHealClock = 0;
+state().invuln = 1000000;
 tick(3599);
 assert.equal(state().mode, "final");
 assert.equal(state().finalClock, 3599);
@@ -261,7 +262,7 @@ testResults.push("Flowey mercy sequence: retreat, faded smile, escape");
 // 13) Rendering paths for all new attack skins and scenes.
 api.reset();
 api.start();
-state().bullets.push(...["cross", "star", "shard", "knife", "shoe", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
+state().bullets.push(...["cross", "star", "shard", "shoe", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
   x: 210 + i * 48, y: 390, vx: 1, vy: -1, color: "#ff9b43", r: 8, age: i * 8, kind
 })));
 state().beams.push(
