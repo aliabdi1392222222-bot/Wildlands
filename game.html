@@ -453,8 +453,8 @@ function useSaveProgressForNext(){
 }
 function beginReload(){
  game.mode="reload";game.reload={step:0,clock:0,ring:[],called:false};
- game.timing.active=false;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;
- game.bossHp=game.bossMax;game.hp=game.maxHp;
+ game.timing.active=false;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
+ game.bossHp=game.bossMax;game.hp=game.maxHp;game.invuln=30;
  game.banner="FILE 3 LOADED";game.bannerTime=150;
  say("فلاوی فایل ذخیره را بارگذاری کرد... هنوز تمام نشده!");
  refreshHUD();
@@ -540,6 +540,17 @@ function updateTiming(){
 function updateReload(){
  game.reload.clock++;
  if(game.reload.clock%7===0){game.reload.step++;game.banner="FILE "+(game.reload.step%2?"3":"6")+" LOADING...";game.bannerTime=7}
+ // Flowey alternates a warned mouth beam and a saved-position vine strike while reloading.
+ if(game.reload.clock%30===1&&game.reload.clock<145){
+  if(game.reload.step%2===0){
+   const y=clamp(game.player.y,arena.y+35,arena.y+arena.h-35);
+   addBeam(arena.x,y,"horizontal",18,18,4);announce("پرتو دهان! مسیر را عوض کن.",24);
+  }else{
+   const lane=clamp(Math.round((game.player.x-arena.x)/arena.w*6),0,6);
+   const x=arena.x+30+lane*(arena.w-60)/6;
+   addBeam(x,arena.y,"vertical",18,18,4);announce("ریشه‌ها موقعیت قبلی را هدف گرفتند!",24);
+  }
+ }
  if(game.reload.clock>=150){game.reload.step=99;beginCallTrap()}
 }
 function updateCall(){
