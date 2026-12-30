@@ -459,7 +459,7 @@ function useSaveProgressForNext(){
  refreshHUD();
 }
 function beginReload(){
- game.mode="reload";game.reload={step:0,clock:0,ring:[],called:false};
+ game.mode="reload";game.reload={step:0,clock:0,ring:[],called:false,attackIndex:0};
  game.timing.active=false;game.bullets.length=0;game.beams.length=0;game.bombs.length=0;game.telegraphs.length=0;game.wordGates.length=0;
  game.bossHp=game.bossMax;game.hp=game.maxHp;game.invuln=30;
  game.banner="FILE 3 LOADED";game.bannerTime=150;
@@ -549,7 +549,8 @@ function updateReload(){
  if(game.reload.clock%7===0){game.reload.step++;game.banner="FILE "+(game.reload.step%2?"3":"6")+" LOADING...";game.bannerTime=7}
  // Flowey alternates a warned mouth beam and a saved-position vine strike while reloading.
  if(game.reload.clock%30===1&&game.reload.clock<145){
-  if(game.reload.step%2===0){
+  game.reload.attackIndex++;
+  if(game.reload.attackIndex%2===1){
    const y=clamp(game.player.y,arena.y+35,arena.y+arena.h-35);
    addBeam(arena.x,y,"horizontal",18,18,4);announce("پرتو دهان! مسیر را عوض کن.",24);
   }else{
