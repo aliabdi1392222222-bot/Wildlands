@@ -30,7 +30,7 @@ h1{font-size:clamp(19px,4.6vw,30px);margin:2px 0;color:#ff5a84;letter-spacing:1p
 .soul-chip.current{opacity:1;transform:scale(1.2);filter:drop-shadow(0 0 7px currentColor) drop-shadow(0 0 3px #fff)}
 .screen{position:relative;border:2px solid #777;border-radius:2px;overflow:hidden;background:#050407;box-shadow:0 8px 28px #0009}
 canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
-#dialog{position:absolute;z-index:2;left:50%;top:6px;transform:translateX(-50%);max-width:94%;padding:7px 11px;background:#080609e8;border:1px solid #80717d;color:#f6edf4;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#dialog{position:relative;z-index:1;width:100%;max-width:900px;margin:0 auto 5px;padding:8px 11px;background:linear-gradient(90deg,#100b14,#211521 50%,#100b14);border:1px solid #a18a9b;border-radius:5px;color:#fff0f6;font-size:12px;line-height:1.55;text-align:center;white-space:normal;overflow-wrap:anywhere;box-shadow:0 3px 12px #0008;pointer-events:none}
 .center-fight{position:absolute;z-index:3;left:50%;top:70%;transform:translate(-50%,-50%);min-width:150px;min-height:62px;padding:13px 24px;background:#8e173c;border:3px solid #ffd56b;color:#fff0aa;font-size:20px;font-weight:bold;box-shadow:0 0 22px #ff315f;touch-action:manipulation}
 .center-fight.hidden{display:none}
 .center-fight:active{transform:translate(-50%,-50%) scale(.94)}
@@ -63,7 +63,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
  .hud{gap:6px}
  .stat{font-size:10px}
  .soul-row{gap:10px;margin:5px 0}
- #dialog{font-size:9px;top:4px}
+ #dialog{font-size:10px;padding:7px 8px;margin-bottom:4px}
  .control-row{gap:5px;margin-top:8px}
  #joystick{width:106px;height:106px}
  #stick{width:45px;height:45px}
@@ -90,9 +90,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none}
 <div class="soul-row" id="soulRow" aria-label="شش روح انسانی">
  <span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span><span class="soul-chip"></span>
 </div>
+<div id="dialog">شش روح درون لوله‌های فلاوی زندانی‌اند...</div>
 <section class="screen">
  <canvas id="game" width="800" height="600" aria-label="میدان نبرد امگا فلاوی"></canvas>
- <div id="dialog">شش روح درون لوله‌های فلاوی زندانی‌اند...</div>
  <button id="centerFight" class="center-fight hidden" type="button">FIGHT</button>
  <div id="overlay"><div class="panel">
   <small>THE END OF YOUR JOURNEY</small>
@@ -1067,14 +1067,18 @@ function drawBoss(){
   else if(expression==="neutral"){ctx.moveTo(376,tvY+55);ctx.lineTo(424,tvY+55)}
   else{ctx.moveTo(365,tvY+48);ctx.quadraticCurveTo(400,tvY+72+Math.max(0,laugh)*7,435,tvY+48)}
   ctx.stroke();
-  if(expression==="panic"){ctx.fillStyle="#fff3c7";ctx.font="bold 10px monospace";ctx.textAlign="center";ctx.fillText("!!",400,tvY+14)}
-  else if(confused){ctx.fillStyle="#ead9ff";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("?",400,tvY+16)}
-  else if((troll||expression==="laugh")&&Math.floor(game.frame/26)%2===0){ctx.fillStyle="#ff8497";ctx.font="bold 9px monospace";ctx.textAlign="center";ctx.fillText("HA! HA!",400,tvY+14)}
   ctx.fillStyle="#fff3e022";for(let i=0;i<6;i++)ctx.fillRect(344,tvY+16+i*9,112,1);
  }
  ctx.fillStyle="#b9b1bf";ctx.fillRect(382,tvY+89,36,6);
  for(let i=0;i<3;i++){ctx.fillStyle="#6c6473";ctx.beginPath();ctx.arc(345+i*12,tvY+82,2,0,Math.PI*2);ctx.fill()}
  ctx.restore();
+ // Keep expression indicators outside the CRT glass so they never cover Flowey's face.
+ const statusText=panic?"!!":confused?"?":((troll||expression==="laugh")&&Math.floor(game.frame/26)%2===0)?"HA! HA!":"";
+ if(statusText){
+  const statusColor=panic?"#ff8b9b":confused?"#d8b5ff":"#ff9ab0";
+  drawRoundedPanel(351,tvY+99,98,27,7,"#100b15",statusColor);
+  ctx.fillStyle=statusColor;ctx.font="bold 16px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(statusText,400,tvY+112.5);ctx.textBaseline="alphabetic";
+ }
  ctx.strokeStyle="#478344";ctx.lineWidth=6;ctx.lineCap="round";
  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(400+i*14,250+bob);ctx.quadraticCurveTo(400+i*26,260,400+i*36,270);ctx.stroke()}
  if(game.bossVisual.fire>0){
