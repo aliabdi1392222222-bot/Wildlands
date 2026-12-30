@@ -136,12 +136,13 @@ function togglePause(){
 }
 function banner(text,time=100){game.banner=text;game.bannerTime=time}
 function burst(x,y,color,count=12){
- for(let i=0;i<count;i++){
+ for(let i=0;i<count&&game.particles.length<220;i++){
   const a=Math.random()*Math.PI*2,s=rand(1,4);
   game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(18,38),color,r:rand(2,4)});
  }
 }
 function addBullet(x,y,vx,vy,color="#ffe36b",r=7,damage=4,kind="orb"){
+ if(game.bullets.length>=180)return;
  game.bullets.push({x,y,vx,vy,color,r,damage,kind,life:360,age:0,bounces:0});
 }
 function hurt(damage){
@@ -218,6 +219,12 @@ function beginSoul(){
 function spawnRing(cx,cy,count,speed,color,phase=0){
  for(let i=0;i<count;i++){const a=phase+i*Math.PI*2/count;addBullet(cx,cy,Math.cos(a)*speed,Math.sin(a)*speed,color,7,4)}
 }
+function spawnConvergingRing(cx,cy,count,radius,speed,color,phase=0){
+ for(let i=0;i<count;i++){
+  const a=phase+i*Math.PI*2/count,dx=Math.cos(a),dy=Math.sin(a);
+  addBullet(cx+dx*radius,cy+dy*radius,-dx*speed,-dy*speed,color,7,4);
+ }
+}
 function aimedShots(x,y,count,speed,color,spread=0.55){
  const base=Math.atan2(game.player.y-y,game.player.x-x);
  for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*spread;addBullet(x,y,Math.cos(a)*speed,Math.sin(a)*speed,color,7,4,"x")}
@@ -225,14 +232,15 @@ function aimedShots(x,y,count,speed,color,spread=0.55){
 function spawnBossPattern(){
  const phase=game.phase;
  const group=(phase===1||phase===4)?1:(phase===2||phase===6)?2:3;
- const kind=Math.floor(Math.random()*4);
+ const kind=Math.floor(Math.random()*(group===1?5:4));
  if(group===1){
   if(kind===0)aimedShots(400,215,7,2.25,"#f5d75c",0.19);
   else if(kind===1){for(let side of [0,1])for(let i=0;i<4;i++)addBullet(side?650:150,245+i*8,side?-2.2:2.2,rand(-.9,.9),"#ff873f",9,5,"flame")}
-  else if(kind===2){const x=game.player.x;game.beams.push({x,y:arena.y,w:23,wait:48,life:48,vertical:true,damage:7});banner("رگبار ریشه‌ها را جاخالی بده!",55)}
-  else spawnRing(game.player.x,game.player.y,14,2.2,"#ffe36b",game.frame*.02);
+  else if(kind===2){const x=game.player.x;game.beams.push({x,y:arena.y,w:23,wait:48,life:48,vertical:true,damage:7,hit:false});banner("رگبار ریشه‌ها را جاخالی بده!",55)}
+  else if(kind===3)spawnConvergingRing(game.player.x,game.player.y,14,78,1.9,"#ffe36b",game.frame*.02);
+  else{const y=clamp(game.player.y,arena.y+35,arena.y+arena.h-35);game.beams.push({x:arena.x,y,w:25,wait:55,life:40,vertical:false,damage:8,hit:false});banner("پرتو دهان دوم! از خط نور دور شو!",60)}
  }else if(group===2){
-  if(kind===0){for(let i=0;i<7;i++)game.bombs.push({x:arena.x+25+i*75,y:arena.y-20,vy:2.4,r:9,blast:0,life:200})}
+  if(kind===0){for(let i=0;i<7;i++)game.bombs.push({x:arena.x+25+i*75,y:arena.y-20,vy:2.4,r:9,blast:0,life:200,hit:false})}
   else if(kind===1)aimedShots(150,340,4,3,"#ff9b46",0.22),aimedShots(650,340,4,3,"#ff9b46",0.22);
   else if(kind===2){for(let i=0;i<8;i++)addBullet(rand(arena.x,arena.x+arena.w),rand(arena.y,arena.y+arena.h),rand(-1.2,1.2),rand(-1.2,1.2),"#8cf18b",5,3,"fly")}
   else{for(let i=0;i<4;i++)addBullet(rand(arena.x+30,arena.x+arena.w-30),rand(arena.y+30,arena.y+arena.h-30),rand(-3,3),rand(-3,3),"#75c66a",10,5,"bounce")}
@@ -257,7 +265,7 @@ function spawnSoulPattern(){
   for(let i=0;i<8;i++)addBullet(rand(arena.x,arena.x+arena.w),arena.y+arena.h+8,rand(-1,1),-3,"#83ee8a",7,3,"green");
  }else{
   const x=game.player.x;
-  game.beams.push({x,y:arena.y,w:20,wait:40,life:48,vertical:true,damage:3});
+  game.beams.push({x,y:arena.y,w:20,wait:40,life:48,vertical:true,damage:3,hit:false});
   banner("هدف‌گیری زرد! حرکت کن!",42);
  }
 }
@@ -310,16 +318,17 @@ function update(){
   const beam=game.beams[i];
   if(beam.wait>0)beam.wait--;else{
    beam.life--;
-   const hitX=beam.vertical?Math.abs(game.player.x-beam.x)<beam.w/2+game.player.r:false;
-   const hitY=beam.vertical?game.player.y>=arena.y&&game.player.y<=arena.y+arena.h:false;
-   if(hitX&&hitY)hurt(beam.damage);
+   const touching=beam.vertical
+    ?Math.abs(game.player.x-beam.x)<beam.w/2+game.player.r&&game.player.y>=arena.y&&game.player.y<=arena.y+arena.h
+    :Math.abs(game.player.y-beam.y)<beam.w/2+game.player.r&&game.player.x>=arena.x&&game.player.x<=arena.x+arena.w;
+   if(touching&&!beam.hit){hurt(beam.damage);beam.hit=true}
   }
   if(beam.life<=0)game.beams.splice(i,1);
  }
  for(let i=game.bombs.length-1;i>=0;i--){
   const b=game.bombs[i];
   if(!b.blast){b.y+=b.vy;if(b.y>=arena.y+arena.h-18){b.blast=30;banner("انفجار!",25)}}
-  else{b.blast--;if(Math.hypot(game.player.x-b.x,game.player.y-b.y)<45)hurt(5)}
+  else{b.blast--;if(!b.hit&&Math.hypot(game.player.x-b.x,game.player.y-b.y)<45){hurt(5);b.hit=true}}
   if(b.blast===0||b.y>arena.y+arena.h+20)game.bombs.splice(i,1);
  }
  for(let i=game.pickups.length-1;i>=0;i--){
@@ -379,6 +388,18 @@ function drawBoss(){
   ctx.fillStyle="#f4e8d3";ctx.beginPath();ctx.ellipse(400+side*205,145+bob,19,21,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#171019";ctx.beginPath();ctx.arc(400+side*205,145+bob,8,0,Math.PI*2);ctx.fill();
  }
+ // distorted mechanical monitor embedded in the body
+ ctx.save();ctx.translate(400,220+bob);
+ ctx.fillStyle="#33313b";ctx.strokeStyle="#a5a0a6";ctx.lineWidth=5;
+ ctx.fillRect(-112,-32,224,62);ctx.strokeRect(-112,-32,224,62);
+ ctx.fillStyle="#100a16";ctx.fillRect(-101,-24,202,46);
+ ctx.fillStyle="#f1e5d2";ctx.beginPath();
+ ctx.ellipse(-43,-2,21,14,0,0,Math.PI*2);ctx.ellipse(43,-2,21,14,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#a51e43";ctx.beginPath();ctx.arc(-43,-2,8,0,Math.PI*2);ctx.arc(43,-2,8,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#e64b70";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-35,15);ctx.lineTo(35,15);ctx.stroke();
+ ctx.strokeStyle="#746a79";ctx.lineWidth=2;
+ for(let line=-18;line<22;line+=8){ctx.beginPath();ctx.moveTo(-98,line);ctx.lineTo(98,line);ctx.stroke()}
+ ctx.restore();
  if(game.open>0||game.mode==="final"){
   ctx.strokeStyle="#ffe36b";ctx.lineWidth=5;ctx.shadowColor="#ffe36b";ctx.shadowBlur=19;
   ctx.beginPath();ctx.arc(400,135+bob,93,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
@@ -407,6 +428,7 @@ function draw(){
  for(const beam of game.beams){
   ctx.fillStyle=beam.wait>0?"#fff2a044":"#fff1a6";ctx.shadowBlur=beam.wait>0?0:18;ctx.shadowColor="#ffe58a";
   if(beam.vertical)ctx.fillRect(beam.x-beam.w/2,arena.y,beam.w,arena.h);
+  else ctx.fillRect(arena.x,beam.y-beam.w/2,arena.w,beam.w);
   ctx.shadowBlur=0;
  }
  for(const b of game.bombs){
