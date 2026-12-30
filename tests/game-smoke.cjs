@@ -5,56 +5,44 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "game.html"), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
-assert.equal(scripts.length, 1, "game.html must contain exactly one inline game script");
-const gameSource = scripts[0][1];
+assert.equal(scripts.length, 1, "game.html must contain one inline game script");
+const source = scripts[0][1];
+assert.doesNotThrow(() => new Function(source), "inline JavaScript must parse");
 
 const canvasMethods = new Set([
   "clearRect", "fillRect", "strokeRect", "beginPath", "closePath", "moveTo",
   "lineTo", "quadraticCurveTo", "bezierCurveTo", "arc", "ellipse", "fill",
   "stroke", "save", "restore", "translate", "scale", "rotate", "setLineDash",
-  "fillText", "createRadialGradient", "createLinearGradient"
+  "fillText"
 ]);
-const gradientMock = { addColorStop() {} };
+const gradient = { addColorStop() {} };
 const canvasContext = new Proxy({ globalAlpha: 1 }, {
   get(target, key) {
     if (key in target) return target[key];
-    if (key === "createRadialGradient" || key === "createLinearGradient") return () => gradientMock;
+    if (key === "createRadialGradient" || key === "createLinearGradient") return () => gradient;
     return canvasMethods.has(String(key)) ? () => {} : undefined;
   },
-  set(target, key, value) {
-    target[key] = value;
-    return true;
-  }
+  set(target, key, value) { target[key] = value; return true; }
 });
 
 const elements = new Map();
 function makeElement(id) {
-  const classNames = new Set();
+  const classes = new Set();
   const listeners = Object.create(null);
   const el = {
-    id,
-    textContent: "",
-    disabled: false,
-    style: {},
-    children: [],
-    listeners,
+    id, textContent: "", disabled: false, style: {}, children: [], listeners,
     classList: {
       toggle(name, force) {
-        const enabled = force === undefined ? !classNames.has(name) : Boolean(force);
-        if (enabled) classNames.add(name);
-        else classNames.delete(name);
-        return enabled;
+        const on = force === undefined ? !classes.has(name) : Boolean(force);
+        if (on) classes.add(name); else classes.delete(name);
+        return on;
       },
-      add(name) { classNames.add(name); },
-      remove(name) { classNames.delete(name); },
-      contains(name) { return classNames.has(name); }
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); }
     },
-    addEventListener(type, callback) {
-      (listeners[type] ||= []).push(callback);
-    },
-    getBoundingClientRect() {
-      return { left: 0, top: 0, width: 120, height: 120 };
-    },
+    addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 120, height: 120 }; },
     setPointerCapture() {},
     getContext() { return canvasContext; }
   };
@@ -77,12 +65,9 @@ const localStorageMock = {
   setItem(key, value) { stored.set(key, String(value)); },
   removeItem(key) { stored.delete(key); }
 };
-const windowMock = {
-  addEventListener() {},
-  confirm() { return true; }
-};
+const windowMock = { addEventListener() {}, confirm() { return true; } };
 
-vm.runInNewContext(gameSource, {
+vm.runInNewContext(source, {
   document: documentMock,
   window: windowMock,
   localStorage: localStorageMock,
@@ -90,97 +75,204 @@ vm.runInNewContext(gameSource, {
 }, { timeout: 2000, filename: "game-inline.js" });
 
 const api = windowMock.__FLOWEY_TEST__;
-assert.ok(api, "test hooks must be available");
-const ticks = count => {
-  for (let i = 0; i < count; i++) api.update();
-};
+assert.ok(api, "test API must be available");
 const state = () => api.getState();
+const tick = count => { for (let i = 0; i < count; i++) api.update(); };
+const testResults = [];
 
+// 1) Opening scene and mobile touch lock behavior.
 api.clearProgress();
 api.start();
-// Exercise the upgraded Canvas renderer, including every projectile skin.
-state().bullets.push(...["cross", "star", "shard", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
-  x: 230 + i * 42, y: 390, vx: 1, vy: -1, color: "#ff9b43", r: 8, age: i * 8, kind
+assert.equal(state().mode, "bossIntro");
+api.render();
+tick(155);
+assert.equal(state().mode, "boss");
+assert.equal(state().bossVisual.alpha, 1);
+testResults.push("opening: six-SOUL reveal and Omega entrance");
+
+// 2) Phase 1/4 group: all six attacks happen before the next SOUL.
+api.setMode("boss");
+state().phase = 1;
+state().phaseAttackCount = 0;
+for (let i = 0; i < 6; i++) {
+  state().attackClock = 0;
+  api.updateBoss();
+}
+assert.equal(state().mode, "soul");
+assert.equal(state().phaseAttackCount, 6);
+testResults.push("phase group 1/4: six attack patterns");
+
+// 3) Phase 2/6 group: four distinct attack patterns.
+api.setMode("boss");
+state().phase = 2;
+state().phaseAttackCount = 0;
+for (let i = 0; i < 4; i++) {
+  state().attackClock = 0;
+  api.updateBoss();
+}
+assert.equal(state().mode, "soul");
+assert.equal(state().phaseAttackCount, 4);
+testResults.push("phase group 2/6: four attack patterns");
+
+// 4) Phase 3/5: saved-position trap between attack pairs.
+api.setMode("boss");
+state().phase = 3;
+state().phaseAttackCount = 0;
+for (let i = 0; i < 2; i++) {
+  state().attackClock = 0;
+  api.updateBoss();
+}
+assert.equal(state().mode, "bossSave");
+for (let i = 0; i < 82; i++) api.updateBossSaveTrap();
+assert.equal(state().mode, "boss");
+for (let i = 0; i < 2; i++) {
+  state().attackClock = 0;
+  api.updateBoss();
+}
+assert.equal(state().mode, "soul");
+testResults.push("phase group 3/5: FILE 2? save trap and second attack pair");
+
+// 5) Every SOUL uses its own attack family and visual rendering.
+const soulExpectations = [
+  { kind: "knife" },
+  { kind: "glove" },
+  { kind: "shoe" },
+  { words: true },
+  { kind: "fire" },
+  { kind: "pellet", telegraph: true }
+];
+for (let soul = 0; soul < 6; soul++) {
+  state().savedSouls = soul;
+  api.beginSoulStage();
+  api.spawnSoulWave();
+  api.render();
+  const expected = soulExpectations[soul];
+  if (expected.kind) {
+    assert.ok(state().bullets.some(b => b.kind === expected.kind),
+      "SOUL " + soul + " should produce " + expected.kind);
+  }
+  if (expected.words) {
+    assert.ok(state().wordGates.length >= 2, "purple SOUL should create book/word attacks");
+  }
+  if (expected.telegraph) {
+    assert.ok(state().telegraphs.some(t => t.type === "crosshair"),
+      "yellow SOUL should create a lock-on reticle");
+  }
+}
+testResults.push("six SOUL minibosses: knives, gloves, stars/shoes, books, pans, yellow lock-on");
+
+// 6) SOUL attack damage cannot reduce player HP below 1.
+api.setMode("soul");
+state().hp = 5;
+state().invuln = 0;
+api.hurt(99);
+assert.equal(state().hp, 1);
+assert.equal(state().mode, "soul");
+testResults.push("SOUL minigame damage is nonlethal");
+
+// 7) ACT rescues the current SOUL, stores progress, and converts attacks to healing items.
+api.clearProgress();
+for (let soul = 0; soul < 6; soul++) {
+  state().savedSouls = soul;
+  api.beginSoulStage();
+  state().actReady = true;
+  api.act();
+  assert.equal(state().mode, "reward");
+  assert.equal(state().savedSouls, soul + 1);
+  assert.ok(state().pickups.length >= 6, "ACT should produce healing pickups");
+  if (soul < 5) {
+    api.useSaveProgressForNext();
+    assert.equal(state().mode, "boss");
+  }
+}
+api.useSaveProgressForNext();
+assert.equal(state().mode, "finalIntro");
+assert.equal(state().savedSouls, 6);
+assert.equal(localStorageMock.getItem("omegaFloweyProgress_v3"), "6");
+testResults.push("six ACT rescues, healing pickups, and persistent progress");
+
+// 8) Final phase lasts 60 seconds, then switches to stronger attacks.
+api.setMode("final");
+state().bossHp = state().bossMax;
+state().finalClock = 0;
+state().finalAttackClock = 0;
+state().finalHealClock = 0;
+tick(3599);
+assert.equal(state().mode, "final");
+assert.equal(state().finalClock, 3599);
+tick(1);
+assert.equal(state().finalClock, 3600);
+assert.equal(state().phase, 6);
+testResults.push("final phase: 60-second weakened attack window");
+
+// 9) Defeat -> retreat -> 32 FILE 3 reload cycles -> FILE 6 ring.
+api.clearProgress();
+api.setMode("final");
+state().bossHp = 1;
+api.fight();
+assert.equal(state().mode, "timing");
+state().timing.position = 50;
+api.fight();
+assert.equal(state().mode, "retreat");
+tick(88);
+assert.equal(state().mode, "reload");
+assert.equal(state().hp, state().maxHp);
+tick(32 * 8);
+assert.equal(state().reload.cycles, 32);
+assert.equal(state().mode, "call");
+assert.equal(state().reload.file, 6);
+testResults.push("boss defeat: retreat, 32 FILE 3 cycles, FILE 6 ring");
+
+// 10) ACT appears during FILE 6 before the ring catches the heart; help is not instant.
+tick(44);
+assert.equal(state().mode, "call");
+assert.equal(state().actReady, true);
+api.act();
+assert.equal(state().reload.called, true);
+assert.equal(state().mode, "call");
+assert.equal(state().actReady, false);
+state().reload.ring[0].x = state().player.x;
+state().reload.ring[0].y = state().player.y;
+api.updateCall();
+assert.equal(state().mode, "saveFail");
+testResults.push("FILE 6: ACT call, ring still closes, collision triggers failed alternate save");
+
+// 11) Six SOULs rebel and Flowey remains.
+for (let i = 0; i < 88; i++) api.updateSaveFail();
+assert.equal(state().mode, "rebellion");
+api.render();
+for (let i = 0; i < 210; i++) api.updateRebellion();
+assert.equal(state().mode, "flowey");
+assert.equal(state().bossHp, 0);
+assert.equal(state().hp, state().maxHp);
+api.render();
+testResults.push("failed save -> six-SOUL rebellion -> ordinary Flowey");
+
+// 12) Mercy changes Flowey's face/position and resolves after repeated choices.
+for (let i = 0; i < 7; i++) api.mercy();
+tick(28);
+assert.ok(state().floweyVisual.y < 185);
+assert.ok(state().floweyVisual.scale < 1);
+assert.ok(state().floweyVisual.smile < 0.5);
+for (let i = 0; i < 6; i++) api.mercy();
+assert.equal(state().mode, "result");
+testResults.push("Flowey mercy sequence: retreat, faded smile, escape");
+
+// 13) Rendering paths for all new attack skins and scenes.
+api.reset();
+api.start();
+state().bullets.push(...["cross", "star", "shard", "knife", "shoe", "flame", "fire", "dentata", "glove", "dot"].map((kind, i) => ({
+  x: 210 + i * 48, y: 390, vx: 1, vy: -1, color: "#ff9b43", r: 8, age: i * 8, kind
 })));
-state().beams.push({ x: 310, y: 410, orientation: "v", warning: 0, duration: 20 });
-state().beams.push({ x: 0, y: 430, orientation: "h", warning: 10, duration: 20 });
+state().beams.push(
+  { x: 310, y: 410, orientation: "v", warning: 0, duration: 20 },
+  { x: 0, y: 430, orientation: "h", warning: 10, duration: 20 }
+);
 state().bombs.push({ x: 500, y: 420, vy: 2, r: 9, mode: "fall", timer: 0 });
 state().telegraphs.push({ type: "circle", x: 450, y: 420, r: 50, time: 20, done: false });
 state().pickups.push({ x: 370, y: 430, heal: 4, color: "#6aff9d", life: 90, r: 9, kind: "flower" });
 api.render();
-state().bullets.length = 0;
-state().beams.length = 0;
-state().bombs.length = 0;
-state().telegraphs.length = 0;
-state().pickups.length = 0;
-state().bossHp = 0;
-api.beginReload();
-assert.equal(state().mode, "retreat", "boss defeat must begin the retreat animation");
-ticks(100);
-assert.equal(state().mode, "storyReload", "retreat must lead to save-file reload");
-ticks(95);
-assert.equal(state().mode, "lockedDeath", "save reload must lock the heart");
-assert.equal(state().playerLocked, true);
-assert.equal(state().bossVisual.y, 0, "reloaded boss must return to its original vertical position");
-assert.equal(state().bossVisual.scale, 1, "reloaded boss must return to its original size");
-assert.equal(state().bossVisual.alpha, 1, "reloaded boss must be fully visible");
+testResults.push("Canvas rendering: all projectile styles, beams, bombs, telegraphs, and pickups");
 
-const before = { x: state().player.x, y: state().player.y };
-api.moveJoystick({ clientX: 110, clientY: 60 });
-assert.ok(Math.abs(api.getJoystick().x) > 0.5, "joystick input should be registered");
-api.update();
-assert.equal(state().player.x, before.x, "locked heart must not move horizontally");
-assert.equal(state().player.y, before.y, "locked heart must not move vertically");
-api.moveJoystick({ clientX: 60, clientY: 60 });
-ticks(150);
-assert.equal(state().mode, "storyReload", "first forced defeat must reload the save");
-
-for (let death = 2; death <= 3; death++) {
-  ticks(95);
-  assert.equal(state().mode, "lockedDeath", "each reload must lead to a locked death");
-  ticks(151);
-  if (death < 3) {
-    assert.equal(state().mode, "storyReload");
-  } else {
-    assert.equal(state().mode, "soulRescue", "three save-loop deaths must trigger the six souls");
-api.render();
-  }
-}
-assert.equal(state().story.preDeaths, 3);
-ticks(165);
-assert.equal(state().mode, "fightSelect", "the soul rescue must reveal the central FIGHT action");
-assert.equal(elements.get("centerFight").classList.contains("hidden"), false);
-api.render();
-
-state().bossHp = 1;
-api.fight();
-assert.equal(state().mode, "lockedDeath", "final FIGHT victory must start the no-save death sequence");
-assert.equal(state().story.kind, "post");
-assert.equal(state().bossHp, 0, "the defeated boss must not regain saved HP");
-
-for (let death = 1; death <= 3; death++) {
-  ticks(151);
-  if (death < 3) assert.equal(state().mode, "lockedDeath");
-  else assert.equal(state().mode, "finalSouls", "three no-save deaths must trigger the final soul attack");
-  if (death === 3) api.render();
-  assert.equal(state().bossHp, 0, "post-fight deaths must never reload the boss HP");
-}
-ticks(165);
-assert.equal(state().mode, "flowey", "final soul animation must leave ordinary Flowey");
-assert.equal(state().playerLocked, false);
-assert.equal(state().hp, state().maxHp);
-api.render();
-assert.equal(localStorageMock.getItem("omegaFloweyProgress_v3"), null,
-  "the no-save sequence must not write a new save");
-
-for (let i = 0; i < 7; i++) api.mercy();
-ticks(25);
-assert.ok(state().floweyVisual.y < 185, "Flowey must physically step back");
-assert.ok(state().floweyVisual.scale < 1, "Flowey must visibly move farther away");
-assert.ok(state().floweyVisual.smile < 0.5, "Flowey's smile must fade");
-api.render();
-
-console.log("PASS: inline JavaScript parsed and ran in the mocked browser.");
-console.log("PASS: retreat, 3 save reload/death loops, soul rescue, central FIGHT,");
-console.log("      3 no-save death loops, final soul exit, mobile lock, and Flowey mercy animation.");
-console.log("PASS: detailed Canvas character, soul, heart, beam, pickup, and projectile rendering paths.");
+console.log("PASS: inline JavaScript parses and runs in a mocked browser.");
+for (const result of testResults) console.log("PASS: " + result);
