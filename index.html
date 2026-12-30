@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#090812">
+  <title>نبرد با امگا فلاوی | بازی فن‌مید</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">نبرد نهایی • نسخه آزمایشی</p>
+        <h1>امگا فلاوی</h1>
+      </div>
+      <div class="top-actions">
+        <button id="pauseBtn" class="small-btn" type="button">توقف</button>
+        <button id="restartBtn" class="small-btn" type="button">شروع دوباره</button>
+      </div>
+    </header>
+    <section class="status-row" aria-label="وضعیت مبارزه">
+      <div class="status-card player-card">
+        <span>قلب انسان</span>
+        <strong id="hpText">100 / 100</strong>
+        <div class="meter"><i id="hpBar"></i></div>
+      </div>
+      <div class="status-card boss-card">
+        <span>سلامت هسته</span>
+        <strong id="bossText">100%</strong>
+        <div class="meter boss-meter"><i id="bossBar"></i></div>
+      </div>
+    </section>
+    <section class="arena-wrap">
+      <canvas id="gameCanvas" width="900" height="540" aria-label="میدان مبارزه"></canvas>
+      <div id="message" class="message" role="status">برای شروع، دکمه «نبرد» را بزن.</div>
+      <div id="overlay" class="overlay">
+        <div class="overlay-panel">
+          <p class="eyebrow">مرحله اول</p>
+          <h2 id="overlayTitle">آماده‌ای؟</h2>
+          <p id="overlayText">از قلبت محافظت کن، گلوله‌ها را جاخالی بده و وقتی هسته باز شد حمله کن.</p>
+          <button id="startBtn" class="primary-btn" type="button">نبرد</button>
+        </div>
+      </div>
+    </section>
+    <section class="controls">
+      <div class="move-pad" aria-label="حرکت">
+        <button data-dir="up" class="control-btn up" aria-label="بالا">▲</button>
+        <button data-dir="left" class="control-btn left" aria-label="چپ">◀</button>
+        <button data-dir="down" class="control-btn down" aria-label="پایین">▼</button>
+        <button data-dir="right" class="control-btn right" aria-label="راست">▶</button>
+      </div>
+      <div class="action-pad">
+        <button id="attackBtn" class="action-btn attack" type="button">حمله</button>
+        <button id="healBtn" class="action-btn heal" type="button">درمان <small id="healCount">3</small></button>
+      </div>
+    </section>
+    <footer class="help">
+      <span>حرکت: کلیدهای جهت‌دار / دکمه‌های صفحه</span>
+      <span>حمله: Space یا دکمه حمله</span>
+      <span>درمان: H یا دکمه درمان</span>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
