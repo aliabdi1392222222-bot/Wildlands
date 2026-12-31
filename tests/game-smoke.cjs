@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "game.html"), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.equal(scripts.length, 1, "game.html must contain one inline game script");
 const source = scripts[0][1];
-assert.match(html, /<div id="dialog">[\s\S]*?<\/div>\s*<section class="screen">/,
+assert.match(html, /<div id="dialog" hidden aria-live="polite">[\s\S]*?<\/div>\s*<section class="screen">/,
   "status dialog must sit outside the battle screen so it cannot cover the Omega Flowey monitor");
 assert.match(html, /#dialog\{position:relative;/,
   "status dialog must use normal document flow rather than overlaying the canvas");
@@ -90,6 +90,7 @@ const testResults = [];
 api.clearProgress();
 api.start();
 assert.equal(state().mode, "bossIntro");
+assert.equal(elements.get("dialog").hidden, true, "dialogue must stay hidden over the Omega Flowey monitor");
 api.render();
 tick(50);
 api.render();
@@ -333,6 +334,7 @@ for (let i = 0; i < 210; i++) api.updateRebellion();
 assert.equal(state().mode, "flowey");
 assert.equal(state().bossHp, 0);
 assert.equal(state().hp, state().maxHp);
+assert.equal(elements.get("dialog").hidden, false, "dialogue should reappear when ordinary Flowey returns");
 assert.equal(elements.get("centerFight").classList.contains("hidden"), true, "central FIGHT should hide after normal Flowey returns");
 assert.equal(elements.get("fight").style.display, "inline-block", "normal Flowey should use the regular action row");
 api.render();
