@@ -1038,6 +1038,8 @@ function drawBoss(){
  ctx.restore();
  // CRT television with a glassy screen, animated expression and chassis details.
  const tvY=5+bob;
+ const expression=game.bossVisual.expression;
+ let panic=false,troll=false,confused=false;
  ctx.save();ctx.shadowColor="#000";ctx.shadowBlur=12;
  drawRoundedPanel(326,tvY-4,148,94,12,visualLinear(326,tvY,474,tvY+90,[[0,"#5b5562"],[.45,"#25222d"],[1,"#100f18"]],"#27232c"),"#a59aa8");
  ctx.shadowBlur=0;drawRoundedPanel(337,tvY+7,126,67,7,"#090912","#665d70");
@@ -1048,8 +1050,8 @@ function drawBoss(){
  }else{
   ctx.fillStyle=visualLinear(340,tvY+10,340,tvY+70,[[0,"#12101a"],[.5,"#301527"],[1,"#090911"]],"#120e18");
   ctx.fillRect(341,tvY+11,118,60);
-  const laugh=Math.sin(game.frame*.32),expression=game.bossVisual.expression;
-  const panic=expression==="panic",troll=expression==="troll",confused=expression==="confused";
+  const laugh=Math.sin(game.frame*.32);
+  panic=expression==="panic";troll=expression==="troll";confused=expression==="confused";
   for(const x of [366,434]){
    ctx.fillStyle=panic?"#f5eef1":confused?"#c9c1d1":troll?"#bb1640":"#ed264d";
    ctx.beginPath();
