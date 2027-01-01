@@ -4,15 +4,560 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10151d"><title>سانس | دستیار هوشمند</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#253044,#10151d 65%);color:#edf3ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}.app{width:min(760px,100%);margin:auto;padding:14px 14px 22px;min-height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;padding:8px 3px 14px}.brand{display:flex;align-items:center;gap:10px}.brand h1{font-size:21px;margin:0}.brand small{color:#9ba9bd;font-size:11px}.spark{font-size:29px;color:#7edcff}.status{font-size:12px;color:#a8b6c9}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5ee0a0;margin-left:6px;box-shadow:0 0 10px #5ee0a0}.scene{position:relative;min-height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid #ffffff12}.stars{position:absolute;top:16px;color:#7c8da8;letter-spacing:7px}.speech{position:absolute;bottom:14px;left:10px;right:10px;margin:auto;width:max-content;max-width:95%;background:#f2f5fa;color:#17202d;padding:10px 15px;border-radius:12px;font-size:13px;text-align:center;box-shadow:0 5px 22px #0005}.sans{position:relative;width:150px;height:220px;margin-top:12px;filter:drop-shadow(0 10px 14px #0008);animation:bob 3.5s ease-in-out infinite}.skull{position:absolute;top:16px;left:38px;width:76px;height:78px;background:#e9edf0;border-radius:45% 45% 40% 40%;border:3px solid #b8c2cb}.hood{position:absolute;top:6px;left:29px;width:94px;height:93px;border:10px solid #273345;border-bottom:0;border-radius:55% 55% 25% 25%;z-index:-1}.brow{position:absolute;top:23px;left:12px;width:49px;height:7px;border-top:4px solid #5b6671;border-radius:50%;transform:rotate(-5deg)}.eye{position:absolute;top:34px;width:13px;height:12px;background:#17202b;border-radius:50%}.eye:after{content:"";display:block;width:5px;height:5px;background:#fff;border-radius:50%;margin:2px}.eye.left{left:14px}.eye.right{right:14px}.nose{position:absolute;top:48px;left:34px;width:6px;height:6px;border-bottom:2px solid #87919b;transform:rotate(45deg)}.jaw{position:absolute;bottom:7px;left:17px;width:40px;height:13px;border-bottom:3px solid #6d7780;border-radius:50%}.teeth{position:absolute;bottom:5px;left:24px;width:28px;height:5px;border-top:1px solid #87919b}.neck{position:absolute;top:89px;left:67px;width:18px;height:13px;background:#dce2e7}.jacket{position:absolute;top:98px;left:29px;width:92px;height:85px;background:linear-gradient(90deg,#26354a,#52627a 48%,#26354a);border:3px solid #1b2636;border-radius:22px 22px 12px 12px}.zip{position:absolute;left:42px;top:0;height:80px;border-left:2px solid #9eabba}.hand{position:absolute;top:51px;width:25px;height:17px;background:#e4e9ed;border-radius:12px}.h1{left:-17px}.h2{right:-17px}.legs{position:absolute;top:178px;left:40px;display:flex;gap:13px}.legs i{display:block;width:26px;height:32px;background:#202a39;border-radius:5px 5px 10px 10px;border-bottom:7px solid #10151d}@keyframes bob{50%{transform:translateY(-7px)}}.chat{flex:1;display:flex;flex-direction:column;min-height:300px;padding-top:12px}.messages{flex:1;overflow:auto;max-height:38vh;padding:3px 2px 12px;display:flex;flex-direction:column;gap:10px}.msg{max-width:88%;padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.8;overflow-wrap:anywhere}.msg p{margin:3px 0 0}.msg b{font-size:11px;opacity:.7}.sans-msg{align-self:flex-start;background:#263448;border:1px solid #41536c}.user-msg{align-self:flex-end;background:#164b61;border:1px solid #28718c}form{display:flex;gap:8px}input{min-width:0;flex:1;background:#1b2533;border:1px solid #3c4b60;border-radius:11px;padding:13px;color:white;font:inherit;font-size:14px;outline:none}input:focus{border-color:#75c9e8}form button{border:0;border-radius:11px;padding:0 17px;background:#77d2ee;color:#10202b;font-weight:bold;font-family:inherit}.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.quick button{background:#1a2533;color:#c6d5e8;border:1px solid #34445a;border-radius:20px;padding:7px 10px;font-family:inherit;font-size:11px}footer{text-align:center;color:#738198;font-size:10px;padding-top:16px}@media(min-height:800px){.scene{min-height:330px}.messages{max-height:42vh}}
-</style></head>
-<body><main class="app"><header><div class="brand"><span class="spark">✦</span><div><h1>سانس</h1><small>اسکلتِ نگهبانِ راهروها</small></div></div><span class="status"><i></i> آمادهٔ گفتگو</span></header>
-<section class="scene"><div class="stars">✦　 ·　 ✧　　 ·　　 ✦</div><div class="sans" aria-label="سانس"><div class="hood"></div><div class="skull"><div class="brow"></div><div class="eye left"></div><div class="eye right"></div><div class="nose"></div><div class="jaw"></div><div class="teeth"></div></div><div class="neck"></div><div class="jacket"><div class="zip"></div><div class="hand h1"></div><div class="hand h2"></div></div><div class="legs"><i></i><i></i></div></div><div class="speech" id="speech">سلام. من سانسم. اگه دنبال سخنرانی انگیزشی‌ای، اشتباه اومدی.</div></section>
-<section class="chat"><div class="messages" id="messages" aria-live="polite"><article class="msg sans-msg"><b>سانس</b><p>خب... چی شده؟ قول نمی‌دم مفید باشم، ولی گوش می‌دم.</p></article></div><form id="chatForm"><input id="userInput" maxlength="500" autocomplete="off" placeholder="با سانس حرف بزن..." aria-label="پیام شما"><button type="submit">بفرست ↵</button></form><div class="quick"><button type="button" data-text="یه جوک بگو">یه جوک بگو</button><button type="button" data-text="حوصله‌ام سر رفته">حوصله‌ام سر رفته</button><button type="button" data-text="نظرت درباره پاپایروس چیه؟">پاپایروس</button><button type="button" data-text="امروز حالم خوب نیست">حالم خوب نیست</button></div></section><footer>نسخهٔ آفلاین · شخصیت‌پردازی الهام‌گرفته از Sans در Undertale</footer></main>
+
+* {
+  box-sizing:border-box
+}
+
+body {
+  margin:0;
+  background:radial-gradient(ellipse at 50% 0,#253044,#10151d 65%);
+  color:#edf3ff;
+  font-family:Tahoma,Arial,sans-serif;
+  min-height:100vh
+}
+
+.app {
+  width:min(760px,100%);
+  margin:auto;
+  padding:14px 14px 22px;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column
+}
+
+header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #ffffff18;
+  padding:8px 3px 14px
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+
+.brand h1 {
+  font-size:21px;
+  margin:0
+}
+
+.brand small {
+  color:#9ba9bd;
+  font-size:11px
+}
+
+.spark {
+  font-size:29px;
+  color:#7edcff
+}
+
+.status {
+  font-size:12px;
+  color:#a8b6c9
+}
+
+.status i {
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#5ee0a0;
+  margin-left:6px;
+  box-shadow:0 0 10px #5ee0a0
+}
+
+.scene {
+  position:relative;
+  min-height:280px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  border-bottom:1px solid #ffffff12
+}
+
+.stars {
+  position:absolute;
+  top:16px;
+  color:#7c8da8;
+  letter-spacing:7px
+}
+
+.speech {
+  position:absolute;
+  bottom:14px;
+  left:10px;
+  right:10px;
+  margin:auto;
+  width:max-content;
+  max-width:95%;
+  background:#f2f5fa;
+  color:#17202d;
+  padding:10px 15px;
+  border-radius:12px;
+  font-size:13px;
+  text-align:center;
+  box-shadow:0 5px 22px #0005
+}
+
+.sans {
+  position:relative;
+  width:150px;
+  height:220px;
+  margin-top:12px;
+  filter:drop-shadow(0 10px 14px #0008);
+  animation:bob 3.5s ease-in-out infinite
+}
+
+.skull {
+  position:absolute;
+  top:16px;
+  left:38px;
+  width:76px;
+  height:78px;
+  background:#e9edf0;
+  border-radius:45% 45% 40% 40%;
+  border:3px solid #b8c2cb
+}
+
+.hood {
+  position:absolute;
+  top:6px;
+  left:29px;
+  width:94px;
+  height:93px;
+  border:10px solid #273345;
+  border-bottom:0;
+  border-radius:55% 55% 25% 25%;
+  z-index:-1
+}
+
+.brow {
+  position:absolute;
+  top:23px;
+  left:12px;
+  width:49px;
+  height:7px;
+  border-top:4px solid #5b6671;
+  border-radius:50%;
+  transform:rotate(-5deg)
+}
+
+.eye {
+  position:absolute;
+  top:34px;
+  width:13px;
+  height:12px;
+  background:#17202b;
+  border-radius:50%
+}
+
+.eye:after {
+  content:"";
+  display:block;
+  width:5px;
+  height:5px;
+  background:#fff;
+  border-radius:50%;
+  margin:2px
+}
+
+.eye.left {
+  left:14px
+}
+
+.eye.right {
+  right:14px
+}
+
+.nose {
+  position:absolute;
+  top:48px;
+  left:34px;
+  width:6px;
+  height:6px;
+  border-bottom:2px solid #87919b;
+  transform:rotate(45deg)
+}
+
+.jaw {
+  position:absolute;
+  bottom:7px;
+  left:17px;
+  width:40px;
+  height:13px;
+  border-bottom:3px solid #6d7780;
+  border-radius:50%
+}
+
+.teeth {
+  position:absolute;
+  bottom:5px;
+  left:24px;
+  width:28px;
+  height:5px;
+  border-top:1px solid #87919b
+}
+
+.neck {
+  position:absolute;
+  top:89px;
+  left:67px;
+  width:18px;
+  height:13px;
+  background:#dce2e7
+}
+
+.jacket {
+  position:absolute;
+  top:98px;
+  left:29px;
+  width:92px;
+  height:85px;
+  background:linear-gradient(90deg,#26354a,#52627a 48%,#26354a);
+  border:3px solid #1b2636;
+  border-radius:22px 22px 12px 12px
+}
+
+.zip {
+  position:absolute;
+  left:42px;
+  top:0;
+  height:80px;
+  border-left:2px solid #9eabba
+}
+
+.hand {
+  position:absolute;
+  top:51px;
+  width:25px;
+  height:17px;
+  background:#e4e9ed;
+  border-radius:12px
+}
+
+.h1 {
+  left:-17px
+}
+
+.h2 {
+  right:-17px
+}
+
+.legs {
+  position:absolute;
+  top:178px;
+  left:40px;
+  display:flex;
+  gap:13px
+}
+
+.legs i {
+  display:block;
+  width:26px;
+  height:32px;
+  background:#202a39;
+  border-radius:5px 5px 10px 10px;
+  border-bottom:7px solid #10151d
+}
+
+@keyframes bob {
+  50% {
+  transform:translateY(-7px)
+}
+
+
+}
+
+.chat {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-height:300px;
+  padding-top:12px
+}
+
+.messages {
+  flex:1;
+  overflow:auto;
+  max-height:38vh;
+  padding:3px 2px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px
+}
+
+.msg {
+  max-width:88%;
+  padding:10px 13px;
+  border-radius:13px;
+  font-size:13px;
+  line-height:1.8;
+  overflow-wrap:anywhere
+}
+
+.msg p {
+  margin:3px 0 0
+}
+
+.msg b {
+  font-size:11px;
+  opacity:.7
+}
+
+.sans-msg {
+  align-self:flex-start;
+  background:#263448;
+  border:1px solid #41536c
+}
+
+.user-msg {
+  align-self:flex-end;
+  background:#164b61;
+  border:1px solid #28718c
+}
+
+form {
+  display:flex;
+  gap:8px
+}
+
+input {
+  min-width:0;
+  flex:1;
+  background:#1b2533;
+  border:1px solid #3c4b60;
+  border-radius:11px;
+  padding:13px;
+  color:white;
+  font:inherit;
+  font-size:14px;
+  outline:none
+}
+
+input:focus {
+  border-color:#75c9e8
+}
+
+form button {
+  border:0;
+  border-radius:11px;
+  padding:0 17px;
+  background:#77d2ee;
+  color:#10202b;
+  font-weight:bold;
+  font-family:inherit
+}
+
+.quick {
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+  margin-top:10px
+}
+
+.quick button {
+  background:#1a2533;
+  color:#c6d5e8;
+  border:1px solid #34445a;
+  border-radius:20px;
+  padding:7px 10px;
+  font-family:inherit;
+  font-size:11px
+}
+
+footer {
+  text-align:center;
+  color:#738198;
+  font-size:10px;
+  padding-top:16px
+}
+
+@media(min-height:800px) {
+  .scene {
+  min-height:330px
+}
+
+.messages {
+  max-height:42vh
+}
+
+
+}
+
+</style>
+</head>
+<body>
+
+<main class="app">
+
+<header>
+
+<div class="brand">
+
+<span class="spark">
+✦</span>
+
+<div>
+
+<h1>
+سانس</h1>
+
+<small>
+اسکلتِ نگهبانِ راهروها</small>
+
+</div>
+
+</div>
+
+<span class="status">
+
+<i>
+
+</i>
+ آمادهٔ گفتگو</span>
+
+</header>
+
+<section class="scene">
+
+<div class="stars">
+✦　 ·　 ✧　　 ·　　 ✦</div>
+
+<div class="sans" aria-label="سانس">
+
+<div class="hood">
+
+</div>
+
+<div class="skull">
+
+<div class="brow">
+
+</div>
+
+<div class="eye left">
+
+</div>
+
+<div class="eye right">
+
+</div>
+
+<div class="nose">
+
+</div>
+
+<div class="jaw">
+
+</div>
+
+<div class="teeth">
+
+</div>
+
+</div>
+
+<div class="neck">
+
+</div>
+
+<div class="jacket">
+
+<div class="zip">
+
+</div>
+
+<div class="hand h1">
+
+</div>
+
+<div class="hand h2">
+
+</div>
+
+</div>
+
+<div class="legs">
+
+<i>
+
+</i>
+
+<i>
+
+</i>
+
+</div>
+
+</div>
+
+<div class="speech" id="speech">
+سلام. من سانسم. اگه دنبال سخنرانی انگیزشی‌ای، اشتباه اومدی.</div>
+
+</section>
+
+<section class="chat">
+
+<div class="messages" id="messages" aria-live="polite">
+
+<article class="msg sans-msg">
+
+<b>
+سانس</b>
+
+<p>
+خب... چی شده؟ قول نمی‌دم مفید باشم، ولی گوش می‌دم.</p>
+
+</article>
+
+</div>
+
+<form id="chatForm">
+
+<input id="userInput" maxlength="500" autocomplete="off" placeholder="با سانس حرف بزن..." aria-label="پیام شما">
+
+<button type="submit">
+بفرست ↵</button>
+
+</form>
+
+<div class="quick">
+
+<button type="button" data-text="یه جوک بگو">
+یه جوک بگو</button>
+
+<button type="button" data-text="حوصله‌ام سر رفته">
+حوصله‌ام سر رفته</button>
+
+<button type="button" data-text="نظرت درباره پاپایروس چیه؟">
+پاپایروس</button>
+
+<button type="button" data-text="امروز حالم خوب نیست">
+حالم خوب نیست</button>
+
+</div>
+
+</section>
+
+<footer>
+نسخهٔ آفلاین · شخصیت‌پردازی الهام‌گرفته از Sans در Undertale</footer>
+
+</main>
+
 <script>
-(()=>{'use strict';
+
+(()=>{
+'use strict';
 const $=s=>document.querySelector(s),messages=$('#messages'),form=$('#chatForm'),input=$('#userInput'),speech=$('#speech');
-const memory={topics:[],jokes:0,turns:0};
+const memory={
+topics:[],jokes:0,turns:0
+}
+;
 const clean=s=>s.toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').trim();
 const has=(s,words)=>words.some(w=>s.includes(w));
 const replies={
@@ -25,29 +570,62 @@ serious:['شوخی رو کنار می‌ذارم. لازم نیست همین ا�
 thanks:['خواهش می‌کنم. حسابش رو بذار پای خدماتِ اسکلتِ محله.','قابلی نداشت. البته اگه داشتم، احتمالاً باز هم کاری نمی‌کردم.'],
 bye:['بعداً می‌بینمت. مراقب خودت باش، باشه؟','فعلاً. سعی کن امروز حداقل یک کار رو انجام بدی. من که نمی‌تونم الگو باشم.'],
 unknown:['هوم... جالبه. بیشتر توضیح بده، دارم گوش می‌دم.','نمی‌دونم چی بگم. ولی می‌تونم وانمود کنم خیلی عمیق فکر می‌کنم.','خب، اینو باید یه لحظه توی جمجمه‌م بچرخونم. منظورت دقیقاً چیه؟','آره... دنیا عجیبه. حداقل اینجا صندلی راحتی داریم.']
-};
-function pick(a){return a[Math.floor(Math.random()*a.length)]}
+}
+;
+function pick(a){
+return a[Math.floor(Math.random()*a.length)]
+}
+
 function classify(s){
- if(has(s,['سلام','درود','هی','چطوری']))return 'greet';
- if(has(s,['جوک','لطیفه','بخند']))return 'joke';
- if(has(s,['پاپایروس','papyrus']))return 'papyrus';
- if(has(s,['هات','غذا','گرسنه','خوراک']))return 'food';
- if(has(s,['خسته','حوصله','خواب','تنبلی']))return 'lazy';
- if(has(s,['ناراح','غمگین','حالم خوب نیست','استرس','میترسم','می‌ترسم','تنها','مشکل دارم','کمک']))return 'serious';
- if(has(s,['ممنون','مرسی','متشکر']))return 'thanks';
- if(has(s,['خداحافظ','فعلا','بای']))return 'bye';
- return 'unknown';
+if(has(s,['سلام','درود','هی','چطوری']))return 'greet';
+if(has(s,['جوک','لطیفه','بخند']))return 'joke';
+if(has(s,['پاپایروس','papyrus']))return 'papyrus';
+if(has(s,['هات','غذا','گرسنه','خوراک']))return 'food';
+if(has(s,['خسته','حوصله','خواب','تنبلی']))return 'lazy';
+if(has(s,['ناراح','غمگین','حالم خوب نیست','استرس','میترسم','می‌ترسم','تنها','مشکل دارم','کمک']))return 'serious';
+if(has(s,['ممنون','مرسی','متشکر']))return 'thanks';
+if(has(s,['خداحافظ','فعلا','بای']))return 'bye';
+return 'unknown';
 }
+
 function respond(raw){
- const s=clean(raw),kind=classify(s);memory.turns++;
- if(kind==='joke')memory.jokes++;
- if(kind==='unknown'&&s.includes('?'))return 'سؤال خوبیه. جواب قطعی ندارم، ولی اگه یه کم بیشتر توضیح بدی شاید بتونم کمک کنم. من غیب‌گو نیستم؛ فقط جمجمه‌م خالیه.';
- if(kind==='unknown'&&s.length>45)return 'فکر کنم چند تا موضوع رو با هم گفتی. بذار از اول شروع کنیم: مهم‌ترین بخشش کدومه؟';
- return pick(replies[kind]);
+const s=clean(raw),kind=classify(s);
+memory.turns++;
+if(kind==='joke')memory.jokes++;
+if(kind==='unknown'&&s.includes('?'))return 'سؤال خوبیه. جواب قطعی ندارم، ولی اگه یه کم بیشتر توضیح بدی شاید بتونم کمک کنم. من غیب‌گو نیستم؛ فقط جمجمه‌م خالیه.';
+if(kind==='unknown'&&s.length>45)return 'فکر کنم چند تا موضوع رو با هم گفتی. بذار از اول شروع کنیم: مهم‌ترین بخشش کدومه؟';
+return pick(replies[kind]);
 }
-function add(text,who){const el=document.createElement('article');el.className='msg '+(who==='user'?'user-msg':'sans-msg');const b=document.createElement('b');b.textContent=who==='user'?'تو':'سانس';const p=document.createElement('p');p.textContent=text;el.append(b,p);messages.append(el);messages.scrollTop=messages.scrollHeight;if(who==='sans')speech.textContent=text}
-function send(text){const value=text.trim();if(!value)return;add(value,'user');input.value='';input.focus();window.setTimeout(()=>add(respond(value),'sans'),300)}
-form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
+
+function add(text,who){
+const el=document.createElement('article');
+el.className='msg '+(who==='user'?'user-msg':'sans-msg');
+const b=document.createElement('b');
+b.textContent=who==='user'?'تو':'سانس';
+const p=document.createElement('p');
+p.textContent=text;
+el.append(b,p);
+messages.append(el);
+messages.scrollTop=messages.scrollHeight;
+if(who==='sans')speech.textContent=text
+}
+
+function send(text){
+const value=text.trim();
+if(!value)return;
+add(value,'user');
+input.value='';
+input.focus();
+window.setTimeout(()=>add(respond(value),'sans'),300)
+}
+
+form.addEventListener('submit',e=>{
+e.preventDefault();
+send(input.value)
+}
+);
 document.querySelectorAll('[data-text]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.text)));
-})();
-</script></body></html>
+}
+)();
+</script>
+</body></html>
