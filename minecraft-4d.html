@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ماینکرفت چهاربعدی</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17222d;color:#fff;font-family:Tahoma,Arial}
+header{height:52px;background:#203344;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:2px solid #101820}
+h1{font-size:16px;margin:0}#stats{font-size:11px;color:#d5e7f4}
+canvas{display:block;width:100%;height:calc(100% - 212px);touch-action:none;background:linear-gradient(#79bce4 0%,#c4e0e7 60%,#72a950 60%,#3b713b 100%)}
+#ui{height:160px;background:#203344;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.box{background:#2b4357;border:1px solid #49647b;border-radius:9px;padding:7px;min-width:0}
+.box b{display:block;font-size:12px;margin-bottom:5px}
+button{background:#527f9f;color:white;border:0;border-radius:7px;padding:8px 10px;font-weight:bold;font-size:13px;touch-action:manipulation}
+button:active{filter:brightness(1.3)}.pad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,31px);gap:3px;justify-content:center}
+.pad button{padding:0;font-size:18px}input{width:100%;accent-color:#f3ae45}
+.note{font-size:10px;color:#c7d8e5;line-height:1.5}
+.actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#142331eF;padding:8px 12px;border:1px solid #8ca8bd;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(min-width:700px){canvas{height:calc(100% - 190px)}#ui{height:138px;grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>⛏️ ماینکرفت چهاربعدی</h1><div id="stats">X:0 | Z:0 | W:0</div></header>
+<canvas id="world"></canvas>
+<div id="ui">
+ <section class="box"><b>حرکت در جهان</b><div class="pad">
+ <span></span><button data-step="0,-1">▲</button><span></span>
+ <button data-step="-1,0">◀</button><button data-step="0,1">▼</button><button data-step="1,0">▶</button>
+ </div><div class="note">با دکمه‌ها روی زمین حرکت کن.</div></section>
+ <section class="box"><b>بُعد چهارم W</b><input id="slice" type="range" min="-6" max="6" step="1" value="0"><div class="note">لایه: <strong id="layer">۰</strong><br>با تغییر W، برش دیگری از جهان چهاربعدی دیده می‌شود.</div></section>
+ <section class="box"><b>تعامل با بلوک</b><div class="actions"><button id="mine">⛏️ شکستن</button><button id="build">🧱 ساختن</button><button id="turn">↻ چرخش</button></div><div class="note" id="hint">بلوک روبه‌رو را انتخاب کن.</div></section>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),g=canvas.getContext('2d');
+const slice=document.getElementById('slice'),layer=document.getElementById('layer'),stats=document.getElementById('stats'),hint=document.getElementById('hint'),toast=document.getElementById('toast');
+let x=0,z=0,w=0,rotation=0,selected=[0,0],custom=new Map(),toastId=0;
+const k=(a,b,c)=>a+','+b+','+c;
+const fa=n=>String(n).replace(/-/g,'−').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function base(a,b,c){let q=Math.abs((a*37+b*19+c*53+a*b*3)%23);return a*a+b*b+c*c<5||q<16}
+function exists(a,b,c){let id=k(a,b,c);return custom.has(id)?custom.get(id):base(a,b,c)}
+function material(a,b,c){let q=Math.abs((a*13+b*7+c*17)%10);return q<2?'wood':q<4?'rock':'grass'}
+function notify(s){toast.textContent=s;toast.style.opacity=1;clearTimeout(toastId);toastId=setTimeout(()=>toast.style.opacity=0,1200)}
+function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);g.setTransform(d,0,0,d,0,0);draw()}
+function project(a,b){let dx=a-x,dz=b-z;if(rotation%2)[dx,dz]=[dz,-dx];return [(dx-dz)*24+canvas.clientWidth/2,(dx+dz)*12+canvas.clientHeight*.53]}
+function face(points,color){g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#263b31';g.lineWidth=1;g.stroke()}
+function cube(a,b,c){let [sx,sy]=project(a,b);sy-=(c-w)*5;let top=[[sx,sy-20],[sx+24,sy-13],[sx,sy-6],[sx-24,sy-13]],left=[[sx-24,sy-13],[sx,sy-6],[sx,sy+17],[sx-24,sy+10]],right=[[sx,sy-6],[sx+24,sy-13],[sx+24,sy+10],[sx,sy+17]];
+let m=material(a,b,c),colors=m==='wood'?['#579b50','#77502d','#95663a']:m==='rock'?['#aeb9c2','#687784','#82909a']:['#8acb5d','#438746','#579e4d'];
+face(left,colors[1]);face(right,colors[2]);face(top,colors[0]);
+if(m==='wood'){g.fillStyle='#5a3c25';g.fillRect(sx-4,sy-32,8,17);g.fillStyle='#278746';g.beginPath();g.arc(sx,sy-38,12,0,Math.PI*2);g.fill()}
+if(a===x&&b===z){g.strokeStyle='#ffe36b';g.lineWidth=2;g.strokeRect(sx-10,sy-44,20,55)}
+}
+function draw(){let cw=canvas.clientWidth,ch=canvas.clientHeight;g.clearRect(0,0,cw,ch);g.fillStyle='#397447';g.fillRect(0,ch*.60,cw,ch*.4);
+let cells=[];for(let b=-8;b<=8;b++)for(let a=-10;a<=10;a++){let aa=x+a,bb=z+b;if(exists(aa,bb,w))cells.push([aa,bb,w])}
+cells.sort((p,q)=>(p[0]-x+p[1]-z)-(q[0]-x+q[1]-z));cells.forEach(v=>cube(...v));
+let [sx,sy]=project(x,z);g.fillStyle='#f4a33d';g.beginPath();g.arc(sx,sy-29,9,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.fillRect(sx-3,sy-32,2,2);g.fillRect(sx+3,sy-32,2,2);
+g.fillStyle='#17222d';g.font='12px Tahoma';g.textAlign='center';g.fillText('بازیکن',sx,sy-43);
+stats.textContent='X:'+fa(x)+' | Z:'+fa(z)+' | W:'+fa(w);
+}
+function move(dx,dz){x=Math.max(-30,Math.min(30,x+dx));z=Math.max(-30,Math.min(30,z+dz));selected=[x,z];draw()}
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{let [a,bz]=b.dataset.step.split(',').map(Number);move(a,bz)}));
+slice.addEventListener('input',()=>{w=Number(slice.value);layer.textContent=fa(w);draw();notify('به لایه W = '+fa(w)+' رفتی')});
+document.getElementById('mine').onclick=()=>{let id=k(x,z,w);if(exists(x,z,w)){custom.set(id,false);notify('بلوک این لایه شکسته شد')}else notify('اینجا بلوکی وجود ندارد');draw()};
+document.getElementById('build').onclick=()=>{custom.set(k(x,z,w),true);notify('بلوک در این مختصات ساخته شد');draw()};
+document.getElementById('turn').onclick=()=>{rotation++;draw();notify('زاویه دید تغییر کرد')};
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,dist=1e9;for(let b=-7;b<=7;b++)for(let a=-9;a<=9;a++){let [sx,sy]=project(x+a,z+b);sy-=0;let d=Math.hypot(mx-sx,my-(sy-12));if(d<dist){dist=d;best=[x+a,z+b]}}if(best&&dist<38){selected=best;hint.textContent='انتخاب: X '+fa(best[0])+' ، Z '+fa(best[1])+' ، W '+fa(w);notify('مختصات بلوک انتخاب شد')}});
+window.addEventListener('keydown',e=>{if(['ArrowUp','w'].includes(e.key))move(0,-1);if(['ArrowDown','s'].includes(e.key))move(0,1);if(['ArrowLeft','a'].includes(e.key))move(-1,0);if(['ArrowRight','d'].includes(e.key))move(1,0);if(e.key==='q'){w=Math.max(-6,w-1);slice.value=w;layer.textContent=fa(w);draw()}if(e.key==='e'){w=Math.min(6,w+1);slice.value=w;layer.textContent=fa(w);draw()}});
+window.addEventListener('resize',resize);resize();
+})();
+</script>
+</body>
+</html>
