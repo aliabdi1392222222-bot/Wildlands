@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080812">
+<title>نبرد قلب نارنجی | Omega Flowery</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#080812;color:#fff}
+*{box-sizing:border-box;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080812}
+body{display:grid;place-items:center}
+#game{position:relative;width:min(100vw,1100px);height:min(100dvh,780px);min-height:460px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 8%,#29203b,#0d0c18 62%,#05050a);overflow:hidden}
+header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #4d425d;background:#0b0a14}
+#name{font-weight:bold;color:#ffcf70;font-size:14px}
+#phase{font-size:11px;color:#c8bfd9}
+#stage{position:relative;flex:1;min-height:0;padding:8px;display:grid;place-items:center}
+canvas{width:100%;height:100%;display:block;background:#080811;border:2px solid #81718f;box-shadow:0 0 25px #000}
+#hud{height:112px;flex:none;padding:7px 12px;background:#11101a;border-top:1px solid #66556f}
+#hudrow{display:flex;justify-content:space-between;font-size:12px;color:#ddd;margin-bottom:5px}
+#healthrow{display:flex;align-items:center;gap:8px;font-size:12px}
+#hpbar{height:13px;background:#403541;border:1px solid #8a7180;flex:1}
+#hpfill{height:100%;width:100%;background:linear-gradient(90deg,#ff8b25,#ffd36c);transition:width .15s}
+#buttons{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:8px}
+.action{min-width:65px;padding:8px 10px;border:2px solid #e8b64f;background:#17131e;color:#ffe08a;border-radius:5px;font-weight:bold;font-size:12px}
+.action.active,.action:active{background:#ffd45e;color:#16101b}
+#help{font-size:10px;color:#aaa2b9;text-align:center;flex:1;line-height:1.5}
+#overlay{position:absolute;inset:48px 0 112px;z-index:20;background:#05050beF;display:grid;place-items:center;padding:16px}
+#panel{max-width:520px;width:95%;padding:20px;border:2px solid #d3ad5b;background:linear-gradient(145deg,#251d30,#100e18);text-align:center;box-shadow:0 0 35px #000}
+#panel h1{margin:0 0 12px;color:#ffd46a;font-size:22px}
+#panel p{font-size:13px;line-height:2;color:#e2dced}
+#start{border:0;border-radius:5px;background:#ffd15d;color:#17101a;font-weight:bold;padding:11px 25px;font-size:15px}
+#touch{position:absolute;inset:48px 0 112px;z-index:10;pointer-events:none}
+#stick{position:absolute;left:15px;bottom:15px;width:108px;height:108px;border:2px solid #ffffff55;border-radius:50%;background:#ffffff12;display:none;pointer-events:auto}
+#knob{position:absolute;left:31px;top:31px;width:42px;height:42px;border:2px solid #ffe0a2;background:#ff9d4d99;border-radius:50%}
+#dash{position:absolute;right:20px;bottom:23px;width:76px;height:76px;border-radius:50%;border:2px solid #ffc46c;background:#a44a2588;color:#fff;font-weight:bold;display:none;pointer-events:auto}
+#toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#1a1424;border:1px solid #e0bd68;color:#fff;font-size:11px;opacity:0;transition:opacity .2s;z-index:12;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+@media(pointer:coarse){#stick,#dash{display:block}#help{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="game">
+<header><span id="name">☼ OMEGA FLOWERY</span><span id="phase">قلب نارنجی</span></header>
+<div id="stage"><canvas id="screen" width="960" height="560" aria-label="زمین مبارزه"></canvas></div>
+<div id="hud">
+<div id="hudrow"><span id="player">FRISK</span><span id="turn">نوبت حمله</span><span id="score">امتیاز: 0</span></div>
+<div id="healthrow"><span>HP</span><div id="hpbar"><div id="hpfill"></div></div><span id="hptext">92 / 92</span></div>
+<div id="buttons">
+<button class="action" data-action="FIGHT">FIGHT</button>
+<button class="action" data-action="ACT">ACT</button>
+<button class="action" data-action="ITEM">ITEM</button>
+<button class="action" data-action="MERCY">MERCY</button>
+<div id="help">حرکت: کلیدهای جهت‌دار / WASD<br>جهش: Space یا دکمه نارنجی</div>
+</div>
+</div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><button id="dash">جهش!</button></div>
+<div id="toast"></div>
+<div id="overlay"><div id="panel"><h1>نبرد قلب نارنجی</h1><p>یک شبیه‌ساز فن‌مید و مستقل از نبرد با Omega Flowery است.<br>قلب نارنجی همیشه در حرکت می‌ماند؛ جهت را عوض کن و برای عبور از ردیف موانع جهش بزن.<br>روی رایانه: کلیدهای جهت‌دار یا WASD و Space. روی موبایل: جوی‌استیک و دکمه جهش.</p><button id="start">شروع نبرد</button></div></div>
+</div>
+<script>
+"use strict";
+
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+const W=canvas.width,H=canvas.height;
+const arena={x:190,y:155,w:580,h:330};
+const colors=["#ff9a35","#43d9ff","#6c79ff","#6be39b","#ffe45b","#e58bff"];
+const state={
+ running:false,paused:false,frame:0,score:0,hp:92,maxHp:92,
+ phase:0,phaseTime:0,attackIndex:0,attackTimer:0,
+ invuln:0,shake:0,flash:0,toastTimer:0,
+ player:{x:480,y:400,vx:2.4,vy:0,r:10,dir:1,ground:true,dash:0,trail:[]},
+ hazards:[],particles:[],pickups:[],keys:{},pointer:{x:0,y:0,down:false},
+ boss:{x:480,y:83,scale:1,blink:0,expression:0},
+ lastHit:0,finished:false
+};
+const phaseNames=["ترکیب شش گل","حمله نارنجی","چرخش گل‌ها","حمله نهایی","پایان"];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const box={left:arena.x+14,right:arena.x+arena.w-14,top:arena.y+14,bottom:arena.y+arena.h-14};
+function toast(message){
+ $("toast").textContent=message;
+ $("toast").classList.add("show");
+ state.toastTimer=100;
+}
+function setPhase(n){
+ state.phase=n;state.phaseTime=0;state.attackTimer=0;
+ $("phase").textContent=phaseNames[n]||"نبرد";
+ if(n===1)toast("قلب نارنجی! حرکت را حفظ کن.");
+ if(n===2)toast("شش گل، شش الگوی حمله!");
+ if(n===3)toast("حمله نهایی آغاز شد!");
+ if(n===4){state.finished=true;state.running=false;showPanel("پیروزی!","قلب نارنجی دوام آورد و Omega Flowery عقب نشست.");}
+}
+function updateHud(){
+ $("hpfill").style.width=(100*state.hp/state.maxHp)+"%";
+ $("hptext").textContent=Math.ceil(state.hp)+" / "+state.maxHp;
+ $("score").textContent="امتیاز: "+state.score;
+ $("turn").textContent=state.phase===0?"تبدیل شدن":state.phase===4?"پایان نبرد":"نوبت حمله";
+}
+function showPanel(title,message){
+ $("panel").innerHTML="<h1>"+title+"</h1><p>"+message+"</p><button id='start'>"+(state.finished?"دوباره":"ادامه")+"</button>";
+ $("overlay").style.display="grid";
+ $("start").addEventListener("click",startGame,{once:true});
+}
+function resetGame(){
+ state.frame=0;state.score=0;state.hp=state.maxHp;state.phase=0;state.phaseTime=0;
+ state.attackIndex=0;state.attackTimer=0;state.invuln=0;state.shake=0;state.flash=0;
+ state.hazards=[];state.particles=[];state.pickups=[];state.finished=false;
+ Object.assign(state.player,{x:480,y:390,vx:2.4,vy:0,dir:1,ground:true,dash:0,trail:[]});
+}
+function startGame(){
+ resetGame();state.running=true;$("overlay").style.display="none";
+ toast("Omega Flowery بیدار شد!");
+}
+function endRun(){
+ state.running=false;
+ showPanel("نبرد تمام شد","این بار قلبت دوام نیاورد. دوباره امتحان کن!");
+}
+function addParticle(x,y,color,count=8,speed=3){
+ for(let i=0;i<count;i++){
+  const a=rand(0,Math.PI*2),v=rand(.5,speed);
+  state.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(18,38),max:38,color,r:rand(2,5)});
+ }
+}
+function addHazard(h){state.hazards.push(h);}
+function spawnPickup(x,y,kind="heal"){
+ state.pickups.push({x,y,vy:-1.1,r:9,kind,life:500,spin:0});
+}
+function damagePlayer(amount=8){
+ if(state.invuln>0||state.player.dash>0)return;
+ state.hp=Math.max(0,state.hp-amount);state.invuln=65;state.shake=8;state.flash=10;
+ addParticle(state.player.x,state.player.y,"#ff7a53",15,4);
+ toast("آسیب دیدی!");
+ if(state.hp<=0)endRun();
+ updateHud();
+}
+function healPlayer(amount=12){
+ state.hp=Math.min(state.maxHp,state.hp+amount);updateHud();
+ addParticle(state.player.x,state.player.y,"#8effb5",12,3);
+ toast("کمی درمان شدی!");
+}
+function circleRect(cx,cy,r,rect){
+ const x=clamp(cx,rect.x,rect.x+rect.w),y=clamp(cy,rect.y,rect.y+rect.h);
+ return Math.hypot(cx-x,cy-y)<r;
+}
+function circleHit(a,b){return Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r;}
+function movePlayer(){
+ const p=state.player;
+ let ax=0,ay=0;
+ if(state.keys.ArrowLeft||state.keys.a)ax-=1;
+ if(state.keys.ArrowRight||state.keys.d)ax+=1;
+ if(state.keys.ArrowUp||state.keys.w)ay-=1;
+ if(state.keys.ArrowDown||state.keys.s)ay+=1;
+ if(state.pointer.down){ax=state.pointer.x-p.x;ay=state.pointer.y-p.y;const m=Math.hypot(ax,ay);if(m>12){ax/=m;ay/=m;}else{ax=0;ay=0;}}
+ const m=Math.hypot(ax,ay);
+ if(m>0){ax/=m;ay/=m;p.dir=ax||p.dir;}
+ // Orange soul: persistent forward momentum, directional steering changes its course.
+ p.vx=p.vx*.88+((m?ax:1)*3.0)*.12;
+ p.vy=p.vy*.88+(ay*3.0)*.12;
+ const speed=Math.hypot(p.vx,p.vy);
+ if(speed>4.3){p.vx=p.vx/speed*4.3;p.vy=p.vy/speed*4.3;}
+ if(p.dash>0){p.dash--;p.vx*=1.035;p.vy*=1.035;}
+ p.x+=p.vx;p.y+=p.vy;
+ p.x=clamp(p.x,box.left+p.r,box.right-p.r);
+ p.y=clamp(p.y,box.top+p.r,box.bottom-p.r);
+ if(p.x<=box.left+p.r+1||p.x>=box.right-p.r-1)p.vx*=-.65;
+ if(p.y<=box.top+p.r+1||p.y>=box.bottom-p.r-1)p.vy*=-.65;
+ p.trail.push({x:p.x,y:p.y,life:12});
+ if(p.trail.length>12)p.trail.shift();
+ for(const t of p.trail)t.life--;
+ p.trail=p.trail.filter(t=>t.life>0);
+ if(state.invuln>0)state.invuln--;
+}
+function dash(){
+ const p=state.player;
+ if(p.dash>0)return;
+ let vx=p.vx,vy=p.vy,m=Math.hypot(vx,vy)||1;
+ p.vx=vx/m*9;p.vy=vy/m*9;p.dash=12;
+ addParticle(p.x,p.y,"#ffb34f",10,2);
+}
+function updatePickups(){
+ for(const q of state.pickups){
+  q.y+=q.vy;q.spin+=.08;q.life--;
+  if(circleHit(state.player,q)){if(q.kind==="heal")healPlayer(14);else state.score+=100;q.life=0;}
+ }
+ state.pickups=state.pickups.filter(q=>q.life>0);
+}
+function updateHazards(){
+ for(const h of state.hazards){
+  if(h.update)h.update(h);
+  else{h.x+=h.vx||0;h.y+=h.vy||0;}
+  h.life--;
+  if(h.type==="beam"&&h.active){
+   if(circleRect(state.player.x,state.player.y,state.player.r,{x:h.x,y:h.y,w:h.w,h:h.h}))damagePlayer(h.damage||7);
+  }else if(h.active!==false&&circleHit(state.player,h)){damagePlayer(h.damage||7);}
+ }
+ state.hazards=state.hazards.filter(h=>h.life>0&&!h.dead);
+}
+function updateParticles(){
+ for(const p of state.particles){p.x+=p.vx;p.y+=p.vy;p.vx*=.98;p.vy=p.vy*.98+.025;p.life--;}
+ state.particles=state.particles.filter(p=>p.life>0);
+}
+function update(){
+ if(!state.running||state.paused)return;
+ state.frame++;state.phaseTime++;state.attackTimer++;
+ if(state.toastTimer>0){state.toastTimer--;if(!state.toastTimer)$("toast").classList.remove("show");}
+ movePlayer();updateHazards();updatePickups();updateParticles();
+ if(state.phase===0&&state.phaseTime>190)setPhase(1);
+ if(state.phase===1&&state.phaseTime>780)setPhase(2);
+ if(state.phase===2&&state.phaseTime>960)setPhase(3);
+ if(state.phase===3&&state.phaseTime>900)setPhase(4);
+ if(state.shake>0)state.shake--;
+ if(state.flash>0)state.flash--;
+ if(state.phase>0&&state.phase<4)runAttackDirector();
+ if(state.frame%420===0&&state.phase>0&&state.phase<4)spawnPickup(rand(box.left+30,box.right-30),box.bottom-25);
+ updateHud();
+}
+
+function attack_orange(){
+ const color="#ff9635";
+ const speed=3.2;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ const y=rand(top+25,bottom-25);
+ const fromLeft=state.attackIndex%2===0;
+ addHazard({type:"orb",x:fromLeft?left:right,y,vx:fromLeft?speed:-speed,vy:rand(-.7,.7),r:13,color,life:220,damage:8});
+ addHazard({type:"orb",x:fromLeft?left:right,y:y+rand(-55,55),vx:fromLeft?speed*.82:-speed*.82,vy:rand(-.4,.4),r:8,color,life:220,damage:5});
+ 
+ 
+ 
+ 
+ 
+ 
+}
+
+function attack_blue(){
+ const color="#4c9dff";
+ const speed=2.7;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ 
+ const x=rand(left+30,right-30);
+ addHazard({type:"beam",x:x-10,y:top,w:20,h:bottom-top,vx:0,vy:0,life:85,active:false,color,damage:9,update(h){h.life--;h.active=h.life<50;}});
+ 
+ 
+ 
+ 
+ 
+}
+
+function attack_green(){
+ const color="#59dc91";
+ const speed=2.2;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ 
+ 
+ const cx=rand(left+60,right-60),cy=rand(top+45,bottom-45);
+ for(let k=0;k<9;k++){const a=(Math.PI*2*k/9)+state.frame*.015;addHazard({type:"orb",x:cx,y:cy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:8,color,life:190,damage:6});}
+ 
+ 
+ 
+ 
+}
+
+function attack_yellow(){
+ const color="#ffe05b";
+ const speed=3.5;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ 
+ 
+ 
+ const a=Math.atan2(state.player.y-top,state.player.x-(state.boss.x));
+ addHazard({type:"orb",x:state.boss.x,y:state.boss.y+24,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:11,color,life:190,damage:9});
+ 
+ 
+ 
+}
+
+function attack_purple(){
+ const color="#c58cff";
+ const speed=2.4;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ 
+ 
+ 
+ 
+ const gap=rand(top+45,bottom-45);
+ addHazard({type:"beam",x:left,y:gap-45,w:right-left,h:90,vx:0,vy:0,life:78,active:false,color,damage:8,update(h){h.life--;h.active=h.life<48;}});
+ 
+ 
+}
+
+function attack_cyan(){
+ const color="#54e5e9";
+ const speed=3;
+ const left=box.left+12,right=box.right-12,top=box.top+12,bottom=box.bottom-12;
+ 
+ 
+ 
+ 
+ 
+ 
+ for(let k=0;k<5;k++){const a=state.frame*.045+k*Math.PI*2/5;addHazard({type:"orb",x:state.boss.x,y:state.boss.y+25,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:9,color,life:180,damage:7});}
+ 
+}
+
+function runAttackDirector(){
+ const idx=Math.floor(state.phaseTime/145)%6;
+ if(state.attackTimer>(52-(state.phase===3?12:0))){
+  state.attackTimer=0;state.attackIndex++;
+  const fn=[attack_orange,attack_blue,attack_green,attack_yellow,attack_purple,attack_cyan][idx];
+  fn();
+  if(state.phase===3&&state.attackIndex%4===0){
+   addHazard({type:"orb",x:box.left,y:rand(box.top,box.bottom),vx:4.1,vy:0,r:15,color:"#ff5e86",life:180,damage:10});
+   addHazard({type:"orb",x:box.right,y:rand(box.top,box.bottom),vx:-4.1,vy:0,r:15,color:"#ff5e86",life:180,damage:10});
+  }
+ }
+}
+function drawBackground(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#111020");g.addColorStop(1,"#05050b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<55;i++){
+  const x=(i*173+state.frame*.13)%W,y=(i*79)%H;
+  ctx.fillStyle="rgba(220,210,255,.25)";ctx.fillRect(x,y,2,2);
+ }
+}
+function drawFlower(x,y,color,scale=1,angle=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+ for(let i=0;i<6;i++){
+  ctx.rotate(Math.PI/3);ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,-19,10,19,0,0,Math.PI*2);ctx.fill();
+ }
+ ctx.fillStyle="#ffe36a";ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#25162b";ctx.beginPath();ctx.arc(-3,-2,1.8,0,Math.PI*2);ctx.arc(3,-2,1.8,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function drawBoss(){
+ const b=state.boss;
+ const bob=Math.sin(state.frame*.035)*4;
+ ctx.save();ctx.translate(b.x,b.y+bob);
+ ctx.fillStyle="#1b1427";ctx.beginPath();ctx.ellipse(0,24,86,48,0,0,Math.PI*2);ctx.fill();
+ drawFlower(-62,-4,"#ff9635",.8,state.frame*.01);
+ drawFlower(62,-4,"#4c9dff",.8,-state.frame*.01);
+ drawFlower(-35,-35,"#59dc91",.72,state.frame*.012);
+ drawFlower(35,-35,"#ffe05b",.72,-state.frame*.012);
+ drawFlower(0,-55,"#c58cff",.78,state.frame*.008);
+ drawFlower(0,10,"#54e5e9",.72,-state.frame*.01);
+ ctx.fillStyle="#e8d9b8";ctx.beginPath();ctx.ellipse(0,-7,43,31,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#201528";ctx.beginPath();ctx.ellipse(-15,-9,5,8,0,0,Math.PI*2);ctx.ellipse(15,-9,5,8,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#44253a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,12,.2,Math.PI-.2);ctx.stroke();
+ ctx.restore();
+}
+function drawArena(){
+ ctx.save();
+ ctx.fillStyle="#11101b";ctx.fillRect(arena.x,arena.y,arena.w,arena.h);
+ ctx.strokeStyle="#d7c8ec";ctx.lineWidth=4;ctx.strokeRect(arena.x,arena.y,arena.w,arena.h);
+ ctx.strokeStyle="#4b425b";ctx.lineWidth=1;ctx.strokeRect(box.left,box.top,box.right-box.left,box.bottom-box.top);
+ ctx.restore();
+}
+function drawHazards(){
+ for(const h of state.hazards){
+  ctx.save();ctx.globalAlpha=h.active===false?.28:1;
+  if(h.type==="beam"){
+   ctx.fillStyle=h.color||"#ff8a45";ctx.shadowColor=h.color||"#ff8a45";ctx.shadowBlur=14;
+   ctx.fillRect(h.x,h.y,h.w,h.h);
+  }else{
+   ctx.fillStyle=h.color||"#ff9b45";ctx.shadowColor=h.color||"#ff9b45";ctx.shadowBlur=15;
+   ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.fillStyle="#fff2d8";ctx.beginPath();ctx.arc(h.x-h.r*.25,h.y-h.r*.25,Math.max(2,h.r*.25),0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+}
+function drawPlayer(){
+ const p=state.player;
+ for(const t of p.trail){ctx.globalAlpha=t.life/18*.35;ctx.fillStyle="#ff9b36";ctx.beginPath();ctx.arc(t.x,t.y,6,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=1;
+ if(state.invuln>0&&Math.floor(state.frame/5)%2===0)return;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy,p.vx));
+ ctx.shadowColor="#ff9d39";ctx.shadowBlur=18;ctx.fillStyle="#ff8e2b";
+ ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-9);ctx.lineTo(-5,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#ffe0a0";ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function drawPickups(){
+ for(const q of state.pickups){
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.spin);
+  ctx.fillStyle=q.kind==="heal"?"#75f2a3":"#ffe16b";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;
+  ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(9,0);ctx.lineTo(0,10);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore();
+ }
+}
+function drawParticles(){
+ for(const p of state.particles){
+  ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+function drawText(){
+ ctx.textAlign="center";ctx.fillStyle="#f8e8bd";ctx.font="bold 18px Tahoma";
+ ctx.fillText(state.phase===0?"SIX FLOWERS BECOME ONE":state.phase===3?"OMEGA FLOWERY - FINAL ATTACK":"OMEGA FLOWERY",W/2,125);
+ ctx.font="12px Tahoma";ctx.fillStyle="#bcb2ce";
+ ctx.fillText("قلب نارنجی: حرکت پیوسته + جهش برای عبور از خطر",W/2,145);
+}
+function render(){
+ ctx.save();
+ if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
+ drawBackground();drawBoss();drawArena();drawHazards();drawPickups();drawParticles();drawPlayer();drawText();
+ if(state.flash>0){ctx.fillStyle="rgba(255,90,70,"+(state.flash/35)+")";ctx.fillRect(0,0,W,H);}
+ ctx.restore();
+}
+function loop(){
+ update();render();requestAnimationFrame(loop);
+}
+function useAction(action){
+ if(!state.running)return;
+ if(action==="FIGHT"){state.score+=40;toast("ضربه نمادین!");addParticle(state.boss.x,state.boss.y,"#ffe16a",18,4);}
+ if(action==="ACT"){toast("قلب نارنجی: جاخالی بده و دوام بیاور!");}
+ if(action==="ITEM"){healPlayer(18);}
+ if(action==="MERCY"){toast("Omega Flowery هنوز تسلیم نشده است.");}
+ updateHud();
+}
+document.querySelectorAll(".action").forEach(b=>b.addEventListener("click",()=>useAction(b.dataset.action)));
+window.addEventListener("keydown",e=>{
+ state.keys[e.key]=true;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ if(e.key===" "||e.key==="Shift")dash();
+ if(e.key==="Escape"){state.paused=!state.paused;toast(state.paused?"مکث":"ادامه");}
+});
+window.addEventListener("keyup",e=>{state.keys[e.key]=false;});
+const stick=$("stick"),knob=$("knob");
+let stickActive=false,stickCenter={x:0,y:0};
+function stickMove(e){
+ if(!stickActive)return;
+ const r=stick.getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy,m=Math.hypot(dx,dy),max=34;
+ const k=m>max?max/m:1;
+ knob.style.left=(31+dx*k)+"px";knob.style.top=(31+dy*k)+"px";
+ state.keys.ArrowLeft=dx<-10;state.keys.ArrowRight=dx>10;
+ state.keys.ArrowUp=dy<-10;state.keys.ArrowDown=dy>10;
+}
+stick.addEventListener("pointerdown",e=>{stickActive=true;stick.setPointerCapture(e.pointerId);stickMove(e);});
+stick.addEventListener("pointermove",stickMove);
+function stopStick(){
+ stickActive=false;knob.style.left="31px";knob.style.top="31px";
+ state.keys.ArrowLeft=state.keys.ArrowRight=state.keys.ArrowUp=state.keys.ArrowDown=false;
+}
+stick.addEventListener("pointerup",stopStick);stick.addEventListener("pointercancel",stopStick);
+$("dash").addEventListener("pointerdown",e=>{e.preventDefault();dash();});
+canvas.addEventListener("pointerdown",e=>{
+ const r=canvas.getBoundingClientRect();
+ state.pointer.x=(e.clientX-r.left)*W/r.width;
+ state.pointer.y=(e.clientY-r.top)*H/r.height;
+ state.pointer.down=true;
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!state.pointer.down)return;
+ const r=canvas.getBoundingClientRect();
+ state.pointer.x=(e.clientX-r.left)*W/r.width;
+ state.pointer.y=(e.clientY-r.top)*H/r.height;
+});
+window.addEventListener("pointerup",()=>state.pointer.down=false);
+$("start").addEventListener("click",startGame);
+updateHud();loop();
+</script>
+</body>
+</html>
