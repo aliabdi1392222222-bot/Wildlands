@@ -51,6 +51,15 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #pauseLayer h2{margin:0}
 @media(min-width:700px){#stage{height:calc(100dvh - 195px)}#bottom{height:147px}#movement{width:132px;height:132px;flex-basis:132px}#joystick{width:124px;height:124px}#stickKnob{width:49px;height:49px}#attacks{max-width:290px}.attack{font-size:13px;padding:12px}}
 @media(max-height:520px){header{height:38px}#stage{height:calc(100dvh - 160px)}#bottom{height:122px}#movement{width:96px;height:96px;flex-basis:96px}#joystick{width:90px;height:90px}#stickKnob{width:37px;height:37px}#menu{padding:4px}#menu p{margin:2px 0 5px}.card .portrait{height:38px}}
+@media(max-width:430px){
+ #bottom{gap:4px;padding:6px;justify-content:space-between}
+ #movement{width:86px;height:86px;flex:0 0 86px}
+ #joystick{width:82px;height:82px}
+ #stickKnob{width:34px;height:34px}
+ #attacks{width:42vw;max-width:160px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:0 1 160px}
+ .attack{padding:8px 3px;font-size:10px;white-space:nowrap}
+ #help{max-width:65px;flex:0 0 65px;font-size:8px}
+}
 </style>
 </head>
 <body>
@@ -231,6 +240,8 @@ function resetRound(){
  projectiles=[];
  particles=[];
  floatingTexts=[];
+ hitStop=0;
+ shake=0;
  matchTime=99;
  roundEnding=0;
  aiTimer=0;
@@ -254,7 +265,7 @@ function startMatch(){
  raf=requestAnimationFrame(frame);
 }
 function nextRound(){
- if(playerRounds>=2||enemyRounds>=2){
+ if(playerRounds>=2||enemyRounds>=2||roundIndex>=ROUND_COUNT){
   endMatch();
   return;
  }
@@ -601,6 +612,7 @@ function applyDamage(attacker,target,amount,stun,moveName){
  return true;
 }
 function startAttack(attacker,target,type){
+ if(!running||paused||finished)return false;
  if(!canAct(attacker))return false;
  if(type==="block"){
   attacker.block=true;
@@ -746,6 +758,10 @@ function setHeld(name,value){
 function playerInput(dt){
  if(!player||player.hp<=0)return;
  if(player.stun>0)return;
+ if(player.state==="punch"||player.state==="kick"||player.state==="special"){
+  player.vx*=Math.pow(.02,dt);
+  return;
+ }
  const left=held("left");
  const right=held("right");
  const up=held("up");
@@ -816,8 +832,21 @@ function bindTouchControls(){
   button.addEventListener("pointerdown",e=>{
    e.preventDefault();
    if(!running||paused||finished)return;
+   button.classList.add("active");
+   if(button.dataset.move==="block"){
+    setHeld("block",true);
+    try{button.setPointerCapture(e.pointerId);}catch(_){}
+    return;
+   }
    startAttack(player,enemy,button.dataset.move);
   });
+  const release=()=>{
+   button.classList.remove("active");
+   if(button.dataset.move==="block")setHeld("block",false);
+  };
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
  });
 }
 
@@ -827,7 +856,12 @@ function bindTouchControls(){
 function updateAI(dt){
  if(!enemy||enemy.hp<=0||enemy.stun>0)return;
  enemy.aiWait-=dt;
+ if(enemy.state==="block"&&enemy.stateTime>0){
+  enemy.block=true;
+  return;
+ }
  enemy.block=false;
+ if(enemy.state==="block")enemy.state="idle";
  const distance=Math.abs(player.x-enemy.x);
  const toward=Math.sign(player.x-enemy.x);
  faceOpponent(enemy,player);
@@ -860,6 +894,8 @@ function updateAI(dt){
   if(roll<.25){
    enemy.block=true;
    enemy.state="block";
+   enemy.stateTime=.22;
+   enemy.aiWait=.22;
   }else if(roll<.55){
    startAttack(enemy,player,"punch");
   }else if(roll<.8){
@@ -948,7 +984,7 @@ function syncHud(){
  ui.pName.textContent=player.def.name;
  ui.eName.textContent=enemy.def.name;
  ui.clock.textContent=fa(matchTime);
- ui.roundDots.textContent=(playerRounds>=1?"●":"○")+" "+(enemyRounds>=1?"●":"○")+" "+fa(roundIndex)+"/۳";
+ ui.roundDots.textContent="برد: "+fa(playerRounds)+" - "+fa(enemyRounds)+" | راند "+fa(roundIndex)+"/"+fa(ROUND_COUNT);
 }
 
 /* ============================================================
@@ -975,7 +1011,9 @@ function endMatch(){
  if(playerRounds>enemyRounds)title="🏆 پیروز شدی!";
  if(enemyRounds>playerRounds)title="حریف برنده شد";
  $("resultTitle").textContent=title;
- $("resultText").textContent="نتیجه راندها: "+fa(playerRounds)+" به "+fa(enemyRounds);
+ $("resultText").textContent=playerRounds===enemyRounds
+  ?"پس از "+fa(roundIndex)+" راند، مسابقه مساوی شد."
+  :"نتیجه راندها: "+fa(playerRounds)+" به "+fa(enemyRounds);
  ui.finish.style.display="flex";
 }
 function updateRound(dt){
@@ -1093,6 +1131,10 @@ window.addEventListener("keyup",event=>{
  const mapped=keyMap[event.key];
  if(mapped)keys[mapped]=false;
  if(event.key==="i"||event.key==="I")setHeld("block",false);
+});
+window.addEventListener("blur",()=>{
+ keys={};
+ touchHeld={};
 });
 
 /* ============================================================
