@@ -865,6 +865,10 @@ function bindTouchControls(){
 function updateAI(dt){
  if(!enemy||enemy.hp<=0||enemy.stun>0)return;
  enemy.aiWait-=dt;
+ if(enemy.state==="punch"||enemy.state==="kick"||enemy.state==="special"){
+  enemy.vx*=Math.pow(.02,dt);
+  return;
+ }
  if(enemy.state==="block"&&enemy.stateTime>0){
   enemy.block=true;
   return;
