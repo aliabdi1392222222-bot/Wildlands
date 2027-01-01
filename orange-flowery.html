@@ -641,35 +641,4637 @@ type:"orb",x:state.boss.x,y:state.boss.y+25,vx:Math.cos(a)*speed,vy:Math.sin(a)*
 }
 
 
-function runAttackDirector(){
 
- const idx=Math.floor(state.phaseTime/145)%6;
-
- if(state.attackTimer>(52-(state.phase===3?12:0))){
-
-  state.attackTimer=0;
-state.attackIndex++;
-
-  const fn=[attack_orange,attack_blue,attack_green,attack_yellow,attack_purple,attack_cyan][idx];
-
-  fn();
-
-  if(state.phase===3&&state.attackIndex%4===0){
-
-   addHazard({
-type:"orb",x:box.left,y:rand(box.top,box.bottom),vx:4.1,vy:0,r:15,color:"#ff5e86",life:180,damage:10}
-);
-
-   addHazard({
-type:"orb",x:box.right,y:rand(box.top,box.bottom),vx:-4.1,vy:0,r:15,color:"#ff5e86",life:180,damage:10}
-);
-
+/* ================================================================
+   EXPANDED OMEGA FLOWERY ATTACK LIBRARY
+   144 authored pattern entries: six flower colors, 24 variants each.
+   Every pattern is deterministic from its own config and the battle
+   frame. This keeps attack pacing reproducible while allowing the
+   six flower signatures to remain visually distinct.
+   ================================================================ */
+const FLOWER_PATTERN_META = [
+ {id:"orange",label:"Orange",color:"#ff9635",style:"fast sweeping arcs"},
+ {id:"blue",label:"Blue",color:"#4c9dff",style:"vertical rails and lanes"},
+ {id:"green",label:"Green",color:"#59dc91",style:"radial rings"},
+ {id:"yellow",label:"Yellow",color:"#ffe05b",style:"aimed light shots"},
+ {id:"purple",label:"Purple",color:"#c58cff",style:"crossing gates"},
+ {id:"cyan",label:"Cyan",color:"#54e5e9",style:"spiral streams"}
+];
+const patternRuntime={lastFamily:-1,lastVariant:-1,serial:0,telegraph:0};
+function patternOrigin(side,variant){
+ const cx=state.boss.x,cy=state.boss.y+18;
+ if(side==="left")return{x:box.left+5,y:clamp(cy+((variant%5)-2)*27,box.top,box.bottom)};
+ if(side==="right")return{x:box.right-5,y:clamp(cy+((variant%5)-2)*27,box.top,box.bottom)};
+ if(side==="top")return{x:clamp(cx+((variant%5)-2)*36,box.left,box.right),y:box.top+3};
+ if(side==="bottom")return{x:clamp(cx+((variant%5)-2)*36,box.left,box.right),y:box.bottom-3};
+ return{x:cx,y:cy};
+}
+function spawnPatternOrb(x,y,angle,speed,radius,color,damage,life=220){
+ addHazard({type:"orb",x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+  r:radius,color,life,damage,active:true,patternId:patternRuntime.serial});
+}
+function spawnPatternBeam(x,y,w,h,color,damage,warning=28,life=100){
+ addHazard({type:"beam",x,y,w,h,vx:0,vy:0,life,active:false,color,damage,
+  warning,patternId:patternRuntime.serial,
+  update(beam){
+   beam.warning=Math.max(0,beam.warning-1);
+   beam.active=beam.warning===0;
   }
-
+ });
+}
+function spawnPatternFan(cfg){
+ const origin=patternOrigin(cfg.side||"boss",cfg.variant);
+ const base=cfg.angle===undefined?Math.atan2(state.player.y-origin.y,state.player.x-origin.x):cfg.angle;
+ for(let i=0;i<cfg.count;i++){
+  const t=cfg.count===1?0:i/(cfg.count-1)-.5;
+  const angle=base+t*cfg.spread*2;
+  spawnPatternOrb(origin.x,origin.y,angle,cfg.speed*(.92+(i%3)*.08),cfg.radius,cfg.color,cfg.damage);
  }
-
+}
+function spawnPatternRing(cfg){
+ const origin=patternOrigin(cfg.side||"boss",cfg.variant);
+ const count=cfg.count;
+ const rotation=(cfg.variant%2?1:-1)*state.frame*.006;
+ for(let i=0;i<count;i++){
+  const angle=Math.PI*2*i/count+rotation;
+  spawnPatternOrb(origin.x,origin.y,angle,cfg.speed,cfg.radius,cfg.color,cfg.damage);
+ }
+}
+function spawnPatternLane(cfg){
+ const vertical=cfg.variant%2===0;
+ const count=Math.max(2,Math.floor(cfg.count/2));
+ const gap=cfg.gap||64;
+ if(vertical){
+  const usable=box.right-box.left;
+  const start=box.left+(usable-(count-1)*gap)/2;
+  for(let i=0;i<count;i++){
+   const x=start+i*gap;
+   if(i===cfg.safeIndex%count)continue;
+   spawnPatternBeam(x-7,box.top,14,box.bottom-box.top,cfg.color,cfg.damage,cfg.warning,92);
+  }
+ }else{
+  const usable=box.bottom-box.top;
+  const start=box.top+(usable-(count-1)*gap)/2;
+  for(let i=0;i<count;i++){
+   const y=start+i*gap;
+   if(i===cfg.safeIndex%count)continue;
+   spawnPatternBeam(box.left,y-7,box.right-box.left,14,cfg.color,cfg.damage,cfg.warning,92);
+  }
+ }
+}
+function spawnPatternSpiral(cfg){
+ const origin=patternOrigin(cfg.side||"boss",cfg.variant);
+ const arms=cfg.arms||3;
+ for(let arm=0;arm<arms;arm++){
+  const angle=state.frame*.035+arm*Math.PI*2/arms+cfg.variant*.17;
+  for(let step=0;step<Math.ceil(cfg.count/arms);step++){
+   const a=angle+step*.11;
+   const speed=cfg.speed*(.75+step*.09);
+   spawnPatternOrb(origin.x,origin.y,a,speed,cfg.radius,cfg.color,cfg.damage,210);
+  }
+ }
+}
+function spawnPatternAim(cfg){
+ const origin=patternOrigin(cfg.side||"boss",cfg.variant);
+ const base=Math.atan2(state.player.y-origin.y,state.player.x-origin.x);
+ for(let i=0;i<cfg.count;i++){
+  const offset=(i-(cfg.count-1)/2)*cfg.spread*.42;
+  spawnPatternOrb(origin.x,origin.y,base+offset,cfg.speed*(1+i*.025),cfg.radius,cfg.color,cfg.damage);
+ }
+}
+function spawnPatternCross(cfg){
+ const inset=cfg.inset||24;
+ const thickness=cfg.thickness||12;
+ const gap=cfg.gap||72;
+ const safe=cfg.safeIndex%4;
+ const bars=[
+  {x:box.left+inset,y:box.top,w:thickness,h:box.bottom-box.top},
+  {x:box.right-inset-thickness,y:box.top,w:thickness,h:box.bottom-box.top},
+  {x:box.left,y:box.top+inset,w:box.right-box.left,h:thickness},
+  {x:box.left,y:box.bottom-inset-thickness,w:box.right-box.left,h:thickness}
+ ];
+ bars.forEach((bar,i)=>{if(i!==safe)spawnPatternBeam(bar.x,bar.y,bar.w,bar.h,cfg.color,cfg.damage,cfg.warning,105);});
+ if(cfg.orbs){
+  const origin=patternOrigin("boss",cfg.variant);
+  for(let i=0;i<cfg.orbs;i++){
+   const angle=Math.PI*2*i/cfg.orbs+state.frame*.01;
+   spawnPatternOrb(origin.x,origin.y,angle,cfg.speed*.8,cfg.radius,cfg.color,cfg.damage);
+  }
+ }
+}
+function spawnPattern(cfg){
+ patternRuntime.serial++;
+ patternRuntime.lastFamily=cfg.family;
+ patternRuntime.lastVariant=cfg.variant;
+ patternRuntime.telegraph=cfg.warning;
+ const common={...cfg};
+ switch(cfg.mode){
+  case"fan":spawnPatternFan(common);break;
+  case"ring":spawnPatternRing(common);break;
+  case"lane":spawnPatternLane(common);break;
+  case"spiral":spawnPatternSpiral(common);break;
+  case"aim":spawnPatternAim(common);break;
+  case"cross":spawnPatternCross(common);break;
+  default:spawnPatternFan(common);
+ }
+}
+function patternTelegraph(cfg){
+ const x=state.boss.x,y=state.boss.y+45;
+ state.particles.push({x,y,vx:0,vy:-.15,life:cfg.warning,max:cfg.warning,
+  color:cfg.color,r:cfg.radius+3,telegraph:true});
 }
 
+/**
+ * ORANGE flower / pattern 01
+ * Style: fan; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_01(){
+ const config={
+  family:0,
+  variant:0,
+  mode:"fan",
+  side:"boss",
+  color:"#ff9635",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 02
+ * Style: ring; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_02(){
+ const config={
+  family:0,
+  variant:1,
+  mode:"ring",
+  side:"left",
+  color:"#ff9635",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 03
+ * Style: lane; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_03(){
+ const config={
+  family:0,
+  variant:2,
+  mode:"lane",
+  side:"right",
+  color:"#ff9635",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 04
+ * Style: spiral; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_04(){
+ const config={
+  family:0,
+  variant:3,
+  mode:"spiral",
+  side:"top",
+  color:"#ff9635",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 05
+ * Style: aim; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_05(){
+ const config={
+  family:0,
+  variant:4,
+  mode:"aim",
+  side:"bottom",
+  color:"#ff9635",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 06
+ * Style: cross; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_06(){
+ const config={
+  family:0,
+  variant:5,
+  mode:"cross",
+  side:"boss",
+  color:"#ff9635",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 07
+ * Style: fan; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_07(){
+ const config={
+  family:0,
+  variant:6,
+  mode:"fan",
+  side:"left",
+  color:"#ff9635",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 08
+ * Style: ring; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_08(){
+ const config={
+  family:0,
+  variant:7,
+  mode:"ring",
+  side:"right",
+  color:"#ff9635",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 09
+ * Style: lane; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_09(){
+ const config={
+  family:0,
+  variant:8,
+  mode:"lane",
+  side:"top",
+  color:"#ff9635",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 10
+ * Style: spiral; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_10(){
+ const config={
+  family:0,
+  variant:9,
+  mode:"spiral",
+  side:"bottom",
+  color:"#ff9635",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 11
+ * Style: aim; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_11(){
+ const config={
+  family:0,
+  variant:10,
+  mode:"aim",
+  side:"boss",
+  color:"#ff9635",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 12
+ * Style: cross; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_12(){
+ const config={
+  family:0,
+  variant:11,
+  mode:"cross",
+  side:"left",
+  color:"#ff9635",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 13
+ * Style: fan; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_13(){
+ const config={
+  family:0,
+  variant:12,
+  mode:"fan",
+  side:"right",
+  color:"#ff9635",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 14
+ * Style: ring; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_14(){
+ const config={
+  family:0,
+  variant:13,
+  mode:"ring",
+  side:"top",
+  color:"#ff9635",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 15
+ * Style: lane; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_15(){
+ const config={
+  family:0,
+  variant:14,
+  mode:"lane",
+  side:"bottom",
+  color:"#ff9635",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 16
+ * Style: spiral; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_16(){
+ const config={
+  family:0,
+  variant:15,
+  mode:"spiral",
+  side:"boss",
+  color:"#ff9635",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 17
+ * Style: aim; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_17(){
+ const config={
+  family:0,
+  variant:16,
+  mode:"aim",
+  side:"left",
+  color:"#ff9635",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 18
+ * Style: cross; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_18(){
+ const config={
+  family:0,
+  variant:17,
+  mode:"cross",
+  side:"right",
+  color:"#ff9635",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 19
+ * Style: fan; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_19(){
+ const config={
+  family:0,
+  variant:18,
+  mode:"fan",
+  side:"top",
+  color:"#ff9635",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 20
+ * Style: ring; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_20(){
+ const config={
+  family:0,
+  variant:19,
+  mode:"ring",
+  side:"bottom",
+  color:"#ff9635",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 21
+ * Style: lane; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_21(){
+ const config={
+  family:0,
+  variant:20,
+  mode:"lane",
+  side:"boss",
+  color:"#ff9635",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 22
+ * Style: spiral; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_22(){
+ const config={
+  family:0,
+  variant:21,
+  mode:"spiral",
+  side:"left",
+  color:"#ff9635",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 23
+ * Style: aim; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_23(){
+ const config={
+  family:0,
+  variant:22,
+  mode:"aim",
+  side:"right",
+  color:"#ff9635",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * ORANGE flower / pattern 24
+ * Style: cross; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_orange_24(){
+ const config={
+  family:0,
+  variant:23,
+  mode:"cross",
+  side:"top",
+  color:"#ff9635",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 01
+ * Style: ring; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_01(){
+ const config={
+  family:1,
+  variant:0,
+  mode:"ring",
+  side:"left",
+  color:"#4c9dff",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 02
+ * Style: lane; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_02(){
+ const config={
+  family:1,
+  variant:1,
+  mode:"lane",
+  side:"right",
+  color:"#4c9dff",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 03
+ * Style: spiral; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_03(){
+ const config={
+  family:1,
+  variant:2,
+  mode:"spiral",
+  side:"top",
+  color:"#4c9dff",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 04
+ * Style: aim; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_04(){
+ const config={
+  family:1,
+  variant:3,
+  mode:"aim",
+  side:"bottom",
+  color:"#4c9dff",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 05
+ * Style: cross; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_05(){
+ const config={
+  family:1,
+  variant:4,
+  mode:"cross",
+  side:"boss",
+  color:"#4c9dff",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 06
+ * Style: fan; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_06(){
+ const config={
+  family:1,
+  variant:5,
+  mode:"fan",
+  side:"left",
+  color:"#4c9dff",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 07
+ * Style: ring; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_07(){
+ const config={
+  family:1,
+  variant:6,
+  mode:"ring",
+  side:"right",
+  color:"#4c9dff",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 08
+ * Style: lane; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_08(){
+ const config={
+  family:1,
+  variant:7,
+  mode:"lane",
+  side:"top",
+  color:"#4c9dff",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 09
+ * Style: spiral; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_09(){
+ const config={
+  family:1,
+  variant:8,
+  mode:"spiral",
+  side:"bottom",
+  color:"#4c9dff",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 10
+ * Style: aim; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_10(){
+ const config={
+  family:1,
+  variant:9,
+  mode:"aim",
+  side:"boss",
+  color:"#4c9dff",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 11
+ * Style: cross; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_11(){
+ const config={
+  family:1,
+  variant:10,
+  mode:"cross",
+  side:"left",
+  color:"#4c9dff",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 12
+ * Style: fan; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_12(){
+ const config={
+  family:1,
+  variant:11,
+  mode:"fan",
+  side:"right",
+  color:"#4c9dff",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 13
+ * Style: ring; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_13(){
+ const config={
+  family:1,
+  variant:12,
+  mode:"ring",
+  side:"top",
+  color:"#4c9dff",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 14
+ * Style: lane; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_14(){
+ const config={
+  family:1,
+  variant:13,
+  mode:"lane",
+  side:"bottom",
+  color:"#4c9dff",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 15
+ * Style: spiral; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_15(){
+ const config={
+  family:1,
+  variant:14,
+  mode:"spiral",
+  side:"boss",
+  color:"#4c9dff",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 16
+ * Style: aim; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_16(){
+ const config={
+  family:1,
+  variant:15,
+  mode:"aim",
+  side:"left",
+  color:"#4c9dff",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 17
+ * Style: cross; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_17(){
+ const config={
+  family:1,
+  variant:16,
+  mode:"cross",
+  side:"right",
+  color:"#4c9dff",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 18
+ * Style: fan; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_18(){
+ const config={
+  family:1,
+  variant:17,
+  mode:"fan",
+  side:"top",
+  color:"#4c9dff",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 19
+ * Style: ring; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_19(){
+ const config={
+  family:1,
+  variant:18,
+  mode:"ring",
+  side:"bottom",
+  color:"#4c9dff",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 20
+ * Style: lane; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_20(){
+ const config={
+  family:1,
+  variant:19,
+  mode:"lane",
+  side:"boss",
+  color:"#4c9dff",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 21
+ * Style: spiral; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_21(){
+ const config={
+  family:1,
+  variant:20,
+  mode:"spiral",
+  side:"left",
+  color:"#4c9dff",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 22
+ * Style: aim; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_22(){
+ const config={
+  family:1,
+  variant:21,
+  mode:"aim",
+  side:"right",
+  color:"#4c9dff",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 23
+ * Style: cross; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_23(){
+ const config={
+  family:1,
+  variant:22,
+  mode:"cross",
+  side:"top",
+  color:"#4c9dff",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * BLUE flower / pattern 24
+ * Style: fan; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_blue_24(){
+ const config={
+  family:1,
+  variant:23,
+  mode:"fan",
+  side:"bottom",
+  color:"#4c9dff",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 01
+ * Style: lane; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_01(){
+ const config={
+  family:2,
+  variant:0,
+  mode:"lane",
+  side:"right",
+  color:"#59dc91",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:2,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 02
+ * Style: spiral; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_02(){
+ const config={
+  family:2,
+  variant:1,
+  mode:"spiral",
+  side:"top",
+  color:"#59dc91",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:3,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 03
+ * Style: aim; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_03(){
+ const config={
+  family:2,
+  variant:2,
+  mode:"aim",
+  side:"bottom",
+  color:"#59dc91",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:0,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 04
+ * Style: cross; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_04(){
+ const config={
+  family:2,
+  variant:3,
+  mode:"cross",
+  side:"boss",
+  color:"#59dc91",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:1,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 05
+ * Style: fan; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_05(){
+ const config={
+  family:2,
+  variant:4,
+  mode:"fan",
+  side:"left",
+  color:"#59dc91",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:2,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 06
+ * Style: ring; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_06(){
+ const config={
+  family:2,
+  variant:5,
+  mode:"ring",
+  side:"right",
+  color:"#59dc91",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:3,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 07
+ * Style: lane; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_07(){
+ const config={
+  family:2,
+  variant:6,
+  mode:"lane",
+  side:"top",
+  color:"#59dc91",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:0,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 08
+ * Style: spiral; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_08(){
+ const config={
+  family:2,
+  variant:7,
+  mode:"spiral",
+  side:"bottom",
+  color:"#59dc91",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:1,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 09
+ * Style: aim; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_09(){
+ const config={
+  family:2,
+  variant:8,
+  mode:"aim",
+  side:"boss",
+  color:"#59dc91",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:2,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 10
+ * Style: cross; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_10(){
+ const config={
+  family:2,
+  variant:9,
+  mode:"cross",
+  side:"left",
+  color:"#59dc91",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:3,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 11
+ * Style: fan; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_11(){
+ const config={
+  family:2,
+  variant:10,
+  mode:"fan",
+  side:"right",
+  color:"#59dc91",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:0,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 12
+ * Style: ring; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_12(){
+ const config={
+  family:2,
+  variant:11,
+  mode:"ring",
+  side:"top",
+  color:"#59dc91",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:1,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 13
+ * Style: lane; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_13(){
+ const config={
+  family:2,
+  variant:12,
+  mode:"lane",
+  side:"bottom",
+  color:"#59dc91",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:2,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 14
+ * Style: spiral; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_14(){
+ const config={
+  family:2,
+  variant:13,
+  mode:"spiral",
+  side:"boss",
+  color:"#59dc91",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:3,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 15
+ * Style: aim; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_15(){
+ const config={
+  family:2,
+  variant:14,
+  mode:"aim",
+  side:"left",
+  color:"#59dc91",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:0,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 16
+ * Style: cross; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_16(){
+ const config={
+  family:2,
+  variant:15,
+  mode:"cross",
+  side:"right",
+  color:"#59dc91",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:1,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 17
+ * Style: fan; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_17(){
+ const config={
+  family:2,
+  variant:16,
+  mode:"fan",
+  side:"top",
+  color:"#59dc91",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:2,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 18
+ * Style: ring; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_18(){
+ const config={
+  family:2,
+  variant:17,
+  mode:"ring",
+  side:"bottom",
+  color:"#59dc91",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:3,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 19
+ * Style: lane; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_19(){
+ const config={
+  family:2,
+  variant:18,
+  mode:"lane",
+  side:"boss",
+  color:"#59dc91",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:0,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 20
+ * Style: spiral; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_20(){
+ const config={
+  family:2,
+  variant:19,
+  mode:"spiral",
+  side:"left",
+  color:"#59dc91",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:1,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 21
+ * Style: aim; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_21(){
+ const config={
+  family:2,
+  variant:20,
+  mode:"aim",
+  side:"right",
+  color:"#59dc91",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:2,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 22
+ * Style: cross; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_22(){
+ const config={
+  family:2,
+  variant:21,
+  mode:"cross",
+  side:"top",
+  color:"#59dc91",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:3,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 23
+ * Style: fan; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_23(){
+ const config={
+  family:2,
+  variant:22,
+  mode:"fan",
+  side:"bottom",
+  color:"#59dc91",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:0,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * GREEN flower / pattern 24
+ * Style: ring; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_green_24(){
+ const config={
+  family:2,
+  variant:23,
+  mode:"ring",
+  side:"boss",
+  color:"#59dc91",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:1,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 01
+ * Style: spiral; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_01(){
+ const config={
+  family:3,
+  variant:0,
+  mode:"spiral",
+  side:"top",
+  color:"#ffe05b",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:1,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 02
+ * Style: aim; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_02(){
+ const config={
+  family:3,
+  variant:1,
+  mode:"aim",
+  side:"bottom",
+  color:"#ffe05b",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:2,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 03
+ * Style: cross; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_03(){
+ const config={
+  family:3,
+  variant:2,
+  mode:"cross",
+  side:"boss",
+  color:"#ffe05b",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:3,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 04
+ * Style: fan; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_04(){
+ const config={
+  family:3,
+  variant:3,
+  mode:"fan",
+  side:"left",
+  color:"#ffe05b",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:0,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 05
+ * Style: ring; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_05(){
+ const config={
+  family:3,
+  variant:4,
+  mode:"ring",
+  side:"right",
+  color:"#ffe05b",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:1,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 06
+ * Style: lane; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_06(){
+ const config={
+  family:3,
+  variant:5,
+  mode:"lane",
+  side:"top",
+  color:"#ffe05b",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:2,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 07
+ * Style: spiral; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_07(){
+ const config={
+  family:3,
+  variant:6,
+  mode:"spiral",
+  side:"bottom",
+  color:"#ffe05b",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:3,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 08
+ * Style: aim; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_08(){
+ const config={
+  family:3,
+  variant:7,
+  mode:"aim",
+  side:"boss",
+  color:"#ffe05b",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:0,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 09
+ * Style: cross; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_09(){
+ const config={
+  family:3,
+  variant:8,
+  mode:"cross",
+  side:"left",
+  color:"#ffe05b",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:1,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 10
+ * Style: fan; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_10(){
+ const config={
+  family:3,
+  variant:9,
+  mode:"fan",
+  side:"right",
+  color:"#ffe05b",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:2,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 11
+ * Style: ring; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_11(){
+ const config={
+  family:3,
+  variant:10,
+  mode:"ring",
+  side:"top",
+  color:"#ffe05b",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:3,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 12
+ * Style: lane; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_12(){
+ const config={
+  family:3,
+  variant:11,
+  mode:"lane",
+  side:"bottom",
+  color:"#ffe05b",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:0,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 13
+ * Style: spiral; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_13(){
+ const config={
+  family:3,
+  variant:12,
+  mode:"spiral",
+  side:"boss",
+  color:"#ffe05b",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:1,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 14
+ * Style: aim; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_14(){
+ const config={
+  family:3,
+  variant:13,
+  mode:"aim",
+  side:"left",
+  color:"#ffe05b",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:2,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 15
+ * Style: cross; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_15(){
+ const config={
+  family:3,
+  variant:14,
+  mode:"cross",
+  side:"right",
+  color:"#ffe05b",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:3,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 16
+ * Style: fan; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_16(){
+ const config={
+  family:3,
+  variant:15,
+  mode:"fan",
+  side:"top",
+  color:"#ffe05b",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:0,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 17
+ * Style: ring; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_17(){
+ const config={
+  family:3,
+  variant:16,
+  mode:"ring",
+  side:"bottom",
+  color:"#ffe05b",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:1,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 18
+ * Style: lane; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_18(){
+ const config={
+  family:3,
+  variant:17,
+  mode:"lane",
+  side:"boss",
+  color:"#ffe05b",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:2,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 19
+ * Style: spiral; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_19(){
+ const config={
+  family:3,
+  variant:18,
+  mode:"spiral",
+  side:"left",
+  color:"#ffe05b",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:3,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 20
+ * Style: aim; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_20(){
+ const config={
+  family:3,
+  variant:19,
+  mode:"aim",
+  side:"right",
+  color:"#ffe05b",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:0,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 21
+ * Style: cross; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_21(){
+ const config={
+  family:3,
+  variant:20,
+  mode:"cross",
+  side:"top",
+  color:"#ffe05b",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:1,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 22
+ * Style: fan; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_22(){
+ const config={
+  family:3,
+  variant:21,
+  mode:"fan",
+  side:"bottom",
+  color:"#ffe05b",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:2,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 23
+ * Style: ring; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_23(){
+ const config={
+  family:3,
+  variant:22,
+  mode:"ring",
+  side:"boss",
+  color:"#ffe05b",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:3,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * YELLOW flower / pattern 24
+ * Style: lane; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_yellow_24(){
+ const config={
+  family:3,
+  variant:23,
+  mode:"lane",
+  side:"left",
+  color:"#ffe05b",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:0,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 01
+ * Style: aim; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_01(){
+ const config={
+  family:4,
+  variant:0,
+  mode:"aim",
+  side:"bottom",
+  color:"#c58cff",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 02
+ * Style: cross; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_02(){
+ const config={
+  family:4,
+  variant:1,
+  mode:"cross",
+  side:"boss",
+  color:"#c58cff",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 03
+ * Style: fan; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_03(){
+ const config={
+  family:4,
+  variant:2,
+  mode:"fan",
+  side:"left",
+  color:"#c58cff",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 04
+ * Style: ring; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_04(){
+ const config={
+  family:4,
+  variant:3,
+  mode:"ring",
+  side:"right",
+  color:"#c58cff",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 05
+ * Style: lane; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_05(){
+ const config={
+  family:4,
+  variant:4,
+  mode:"lane",
+  side:"top",
+  color:"#c58cff",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 06
+ * Style: spiral; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_06(){
+ const config={
+  family:4,
+  variant:5,
+  mode:"spiral",
+  side:"bottom",
+  color:"#c58cff",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 07
+ * Style: aim; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_07(){
+ const config={
+  family:4,
+  variant:6,
+  mode:"aim",
+  side:"boss",
+  color:"#c58cff",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 08
+ * Style: cross; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_08(){
+ const config={
+  family:4,
+  variant:7,
+  mode:"cross",
+  side:"left",
+  color:"#c58cff",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 09
+ * Style: fan; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_09(){
+ const config={
+  family:4,
+  variant:8,
+  mode:"fan",
+  side:"right",
+  color:"#c58cff",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 10
+ * Style: ring; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_10(){
+ const config={
+  family:4,
+  variant:9,
+  mode:"ring",
+  side:"top",
+  color:"#c58cff",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 11
+ * Style: lane; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_11(){
+ const config={
+  family:4,
+  variant:10,
+  mode:"lane",
+  side:"bottom",
+  color:"#c58cff",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 12
+ * Style: spiral; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_12(){
+ const config={
+  family:4,
+  variant:11,
+  mode:"spiral",
+  side:"boss",
+  color:"#c58cff",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 13
+ * Style: aim; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_13(){
+ const config={
+  family:4,
+  variant:12,
+  mode:"aim",
+  side:"left",
+  color:"#c58cff",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 14
+ * Style: cross; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_14(){
+ const config={
+  family:4,
+  variant:13,
+  mode:"cross",
+  side:"right",
+  color:"#c58cff",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 15
+ * Style: fan; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_15(){
+ const config={
+  family:4,
+  variant:14,
+  mode:"fan",
+  side:"top",
+  color:"#c58cff",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 16
+ * Style: ring; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_16(){
+ const config={
+  family:4,
+  variant:15,
+  mode:"ring",
+  side:"bottom",
+  color:"#c58cff",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 17
+ * Style: lane; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_17(){
+ const config={
+  family:4,
+  variant:16,
+  mode:"lane",
+  side:"boss",
+  color:"#c58cff",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:0,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 18
+ * Style: spiral; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_18(){
+ const config={
+  family:4,
+  variant:17,
+  mode:"spiral",
+  side:"left",
+  color:"#c58cff",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:1,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 19
+ * Style: aim; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_19(){
+ const config={
+  family:4,
+  variant:18,
+  mode:"aim",
+  side:"right",
+  color:"#c58cff",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:2,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 20
+ * Style: cross; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_20(){
+ const config={
+  family:4,
+  variant:19,
+  mode:"cross",
+  side:"top",
+  color:"#c58cff",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:3,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 21
+ * Style: fan; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_21(){
+ const config={
+  family:4,
+  variant:20,
+  mode:"fan",
+  side:"bottom",
+  color:"#c58cff",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:0,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 22
+ * Style: ring; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_22(){
+ const config={
+  family:4,
+  variant:21,
+  mode:"ring",
+  side:"boss",
+  color:"#c58cff",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:1,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 23
+ * Style: lane; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_23(){
+ const config={
+  family:4,
+  variant:22,
+  mode:"lane",
+  side:"left",
+  color:"#c58cff",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:2,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * PURPLE flower / pattern 24
+ * Style: spiral; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_purple_24(){
+ const config={
+  family:4,
+  variant:23,
+  mode:"spiral",
+  side:"right",
+  color:"#c58cff",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:3,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 01
+ * Style: cross; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_01(){
+ const config={
+  family:5,
+  variant:0,
+  mode:"cross",
+  side:"boss",
+  color:"#54e5e9",
+  count:5,
+  speed:2.00,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 02
+ * Style: fan; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_02(){
+ const config={
+  family:5,
+  variant:1,
+  mode:"fan",
+  side:"left",
+  color:"#54e5e9",
+  count:6,
+  speed:2.42,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 03
+ * Style: ring; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_03(){
+ const config={
+  family:5,
+  variant:2,
+  mode:"ring",
+  side:"right",
+  color:"#54e5e9",
+  count:7,
+  speed:2.84,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 04
+ * Style: lane; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_04(){
+ const config={
+  family:5,
+  variant:3,
+  mode:"lane",
+  side:"top",
+  color:"#54e5e9",
+  count:8,
+  speed:3.26,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 05
+ * Style: spiral; spawn side: bottom; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_05(){
+ const config={
+  family:5,
+  variant:4,
+  mode:"spiral",
+  side:"bottom",
+  color:"#54e5e9",
+  count:9,
+  speed:3.68,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:32,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 06
+ * Style: aim; spawn side: boss; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_06(){
+ const config={
+  family:5,
+  variant:5,
+  mode:"aim",
+  side:"boss",
+  color:"#54e5e9",
+  count:10,
+  speed:2.00,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:16,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 07
+ * Style: cross; spawn side: left; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_07(){
+ const config={
+  family:5,
+  variant:6,
+  mode:"cross",
+  side:"left",
+  color:"#54e5e9",
+  count:11,
+  speed:2.42,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:20,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 08
+ * Style: fan; spawn side: right; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_08(){
+ const config={
+  family:5,
+  variant:7,
+  mode:"fan",
+  side:"right",
+  color:"#54e5e9",
+  count:5,
+  speed:2.84,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:24,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 09
+ * Style: ring; spawn side: top; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_09(){
+ const config={
+  family:5,
+  variant:8,
+  mode:"ring",
+  side:"top",
+  color:"#54e5e9",
+  count:6,
+  speed:3.26,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:28,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 10
+ * Style: lane; spawn side: bottom; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_10(){
+ const config={
+  family:5,
+  variant:9,
+  mode:"lane",
+  side:"bottom",
+  color:"#54e5e9",
+  count:7,
+  speed:3.68,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:32,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 11
+ * Style: spiral; spawn side: boss; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_11(){
+ const config={
+  family:5,
+  variant:10,
+  mode:"spiral",
+  side:"boss",
+  color:"#54e5e9",
+  count:8,
+  speed:2.00,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:16,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 12
+ * Style: aim; spawn side: left; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_12(){
+ const config={
+  family:5,
+  variant:11,
+  mode:"aim",
+  side:"left",
+  color:"#54e5e9",
+  count:9,
+  speed:2.42,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:20,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 13
+ * Style: cross; spawn side: right; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_13(){
+ const config={
+  family:5,
+  variant:12,
+  mode:"cross",
+  side:"right",
+  color:"#54e5e9",
+  count:10,
+  speed:2.84,
+  spread:0.35,
+  radius:6,
+  damage:5,
+  warning:24,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:9,
+  inset:18,
+  arms:2,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 14
+ * Style: fan; spawn side: top; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_14(){
+ const config={
+  family:5,
+  variant:13,
+  mode:"fan",
+  side:"top",
+  color:"#54e5e9",
+  count:11,
+  speed:3.26,
+  spread:0.48,
+  radius:8,
+  damage:7,
+  warning:28,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:12,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 15
+ * Style: ring; spawn side: bottom; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_15(){
+ const config={
+  family:5,
+  variant:14,
+  mode:"ring",
+  side:"bottom",
+  color:"#54e5e9",
+  count:5,
+  speed:3.68,
+  spread:0.61,
+  radius:10,
+  damage:9,
+  warning:32,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:15,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 16
+ * Style: lane; spawn side: boss; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_16(){
+ const config={
+  family:5,
+  variant:15,
+  mode:"lane",
+  side:"boss",
+  color:"#54e5e9",
+  count:6,
+  speed:2.00,
+  spread:0.74,
+  radius:12,
+  damage:11,
+  warning:16,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:9,
+  inset:42,
+  arms:5,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 17
+ * Style: spiral; spawn side: left; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_17(){
+ const config={
+  family:5,
+  variant:16,
+  mode:"spiral",
+  side:"left",
+  color:"#54e5e9",
+  count:7,
+  speed:2.42,
+  spread:0.87,
+  radius:6,
+  damage:5,
+  warning:20,
+  safeIndex:3,
+  angle:0.00000,
+  gap:52,
+  thickness:12,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 18
+ * Style: aim; spawn side: right; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_18(){
+ const config={
+  family:5,
+  variant:17,
+  mode:"aim",
+  side:"right",
+  color:"#54e5e9",
+  count:8,
+  speed:2.84,
+  spread:1.00,
+  radius:8,
+  damage:7,
+  warning:24,
+  safeIndex:0,
+  angle:0.78540,
+  gap:64,
+  thickness:15,
+  inset:26,
+  arms:3,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 19
+ * Style: cross; spawn side: top; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_19(){
+ const config={
+  family:5,
+  variant:18,
+  mode:"cross",
+  side:"top",
+  color:"#54e5e9",
+  count:9,
+  speed:3.26,
+  spread:0.35,
+  radius:10,
+  damage:9,
+  warning:28,
+  safeIndex:1,
+  angle:1.57080,
+  gap:76,
+  thickness:9,
+  inset:34,
+  arms:4,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 20
+ * Style: fan; spawn side: bottom; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_20(){
+ const config={
+  family:5,
+  variant:19,
+  mode:"fan",
+  side:"bottom",
+  color:"#54e5e9",
+  count:10,
+  speed:3.68,
+  spread:0.48,
+  radius:12,
+  damage:11,
+  warning:32,
+  safeIndex:2,
+  angle:2.35619,
+  gap:88,
+  thickness:12,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 21
+ * Style: ring; spawn side: boss; safe lane index: 3.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_21(){
+ const config={
+  family:5,
+  variant:20,
+  mode:"ring",
+  side:"boss",
+  color:"#54e5e9",
+  count:11,
+  speed:2.00,
+  spread:0.61,
+  radius:6,
+  damage:5,
+  warning:16,
+  safeIndex:3,
+  angle:3.14159,
+  gap:52,
+  thickness:15,
+  inset:18,
+  arms:2,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 22
+ * Style: lane; spawn side: left; safe lane index: 0.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_22(){
+ const config={
+  family:5,
+  variant:21,
+  mode:"lane",
+  side:"left",
+  color:"#54e5e9",
+  count:5,
+  speed:2.42,
+  spread:0.74,
+  radius:8,
+  damage:7,
+  warning:20,
+  safeIndex:0,
+  angle:3.92699,
+  gap:64,
+  thickness:9,
+  inset:26,
+  arms:3,
+  orbs:4
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 23
+ * Style: spiral; spawn side: right; safe lane index: 1.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_23(){
+ const config={
+  family:5,
+  variant:22,
+  mode:"spiral",
+  side:"right",
+  color:"#54e5e9",
+  count:6,
+  speed:2.84,
+  spread:0.87,
+  radius:10,
+  damage:9,
+  warning:24,
+  safeIndex:1,
+  angle:4.71239,
+  gap:76,
+  thickness:12,
+  inset:34,
+  arms:4,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+/**
+ * CYAN flower / pattern 24
+ * Style: aim; spawn side: top; safe lane index: 2.
+ * Variant tuning is intentionally separate so patterns can be adjusted
+ * without changing the common collision and timing engine.
+ */
+function pattern_cyan_24(){
+ const config={
+  family:5,
+  variant:23,
+  mode:"aim",
+  side:"top",
+  color:"#54e5e9",
+  count:7,
+  speed:3.26,
+  spread:1.00,
+  radius:12,
+  damage:11,
+  warning:28,
+  safeIndex:2,
+  angle:5.49779,
+  gap:88,
+  thickness:15,
+  inset:42,
+  arms:5,
+  orbs:0
+ };
+ patternTelegraph(config);
+ spawnPattern(config);
+}
+
+function runAttackDirector(){
+ const interval=state.phase===3?39:52;
+ if(state.attackTimer<interval)return;
+ state.attackTimer=0;
+ state.attackIndex++;
+ const family=(Math.floor(state.attackIndex/3)+state.phase)%6;
+ const variant=(state.attackIndex*7+state.phaseTime)%24;
+ const banks=[
+  [pattern_orange_01,pattern_orange_02,pattern_orange_03,pattern_orange_04,pattern_orange_05,pattern_orange_06,pattern_orange_07,pattern_orange_08,pattern_orange_09,pattern_orange_10,pattern_orange_11,pattern_orange_12,pattern_orange_13,pattern_orange_14,pattern_orange_15,pattern_orange_16,pattern_orange_17,pattern_orange_18,pattern_orange_19,pattern_orange_20,pattern_orange_21,pattern_orange_22,pattern_orange_23,pattern_orange_24],
+  [pattern_blue_01,pattern_blue_02,pattern_blue_03,pattern_blue_04,pattern_blue_05,pattern_blue_06,pattern_blue_07,pattern_blue_08,pattern_blue_09,pattern_blue_10,pattern_blue_11,pattern_blue_12,pattern_blue_13,pattern_blue_14,pattern_blue_15,pattern_blue_16,pattern_blue_17,pattern_blue_18,pattern_blue_19,pattern_blue_20,pattern_blue_21,pattern_blue_22,pattern_blue_23,pattern_blue_24],
+  [pattern_green_01,pattern_green_02,pattern_green_03,pattern_green_04,pattern_green_05,pattern_green_06,pattern_green_07,pattern_green_08,pattern_green_09,pattern_green_10,pattern_green_11,pattern_green_12,pattern_green_13,pattern_green_14,pattern_green_15,pattern_green_16,pattern_green_17,pattern_green_18,pattern_green_19,pattern_green_20,pattern_green_21,pattern_green_22,pattern_green_23,pattern_green_24],
+  [pattern_yellow_01,pattern_yellow_02,pattern_yellow_03,pattern_yellow_04,pattern_yellow_05,pattern_yellow_06,pattern_yellow_07,pattern_yellow_08,pattern_yellow_09,pattern_yellow_10,pattern_yellow_11,pattern_yellow_12,pattern_yellow_13,pattern_yellow_14,pattern_yellow_15,pattern_yellow_16,pattern_yellow_17,pattern_yellow_18,pattern_yellow_19,pattern_yellow_20,pattern_yellow_21,pattern_yellow_22,pattern_yellow_23,pattern_yellow_24],
+  [pattern_purple_01,pattern_purple_02,pattern_purple_03,pattern_purple_04,pattern_purple_05,pattern_purple_06,pattern_purple_07,pattern_purple_08,pattern_purple_09,pattern_purple_10,pattern_purple_11,pattern_purple_12,pattern_purple_13,pattern_purple_14,pattern_purple_15,pattern_purple_16,pattern_purple_17,pattern_purple_18,pattern_purple_19,pattern_purple_20,pattern_purple_21,pattern_purple_22,pattern_purple_23,pattern_purple_24],
+  [pattern_cyan_01,pattern_cyan_02,pattern_cyan_03,pattern_cyan_04,pattern_cyan_05,pattern_cyan_06,pattern_cyan_07,pattern_cyan_08,pattern_cyan_09,pattern_cyan_10,pattern_cyan_11,pattern_cyan_12,pattern_cyan_13,pattern_cyan_14,pattern_cyan_15,pattern_cyan_16,pattern_cyan_17,pattern_cyan_18,pattern_cyan_19,pattern_cyan_20,pattern_cyan_21,pattern_cyan_22,pattern_cyan_23,pattern_cyan_24]
+ ];
+ const selected=banks[family][variant];
+ selected();
+ if(state.phase===3&&state.attackIndex%5===0){
+  const side=state.attackIndex%2===0?"left":"right";
+  const origin=patternOrigin(side,state.attackIndex);
+  const target=Math.atan2(state.player.y-origin.y,state.player.x-origin.x);
+  for(let i=-1;i<=1;i++)spawnPatternOrb(origin.x,origin.y,target+i*.16,4.25,13,"#ff668c",10,190);
+ }
+ if(state.attackIndex%7===0){
+  spawnPickup(rand(box.left+35,box.right-35),rand(box.top+35,box.bottom-35));
+ }
+}
 function drawBackground(){
 
  const g=ctx.createLinearGradient(0,0,0,H);
