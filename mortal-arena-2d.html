@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>نبرد قهرمانان - مبارزه دوبعدی</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:#f4f6ff;font-family:Tahoma,Arial}
+header{height:48px;background:#1c2638;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #3c4a63}
+header b{font-size:15px}header span{font-size:11px;color:#b8c9df}
+#screen{height:calc(100dvh - 210px);position:relative;background:#1c2638}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#menu{position:absolute;inset:0;background:#101522ee;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;z-index:3}
+#menu h2{margin:5px;font-size:21px}#menu p{font-size:12px;color:#c1d0e0;text-align:center;margin:5px 0 12px}
+#fighters{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:560px}
+.pick{width:105px;padding:8px 5px;background:#26374d;border:2px solid #52657e;border-radius:12px;text-align:center;color:white}
+.pick.sel{border-color:#ffd166;background:#3a4b60}.avatar{height:55px;display:flex;align-items:center;justify-content:center;font-size:39px}
+.pick strong{font-size:12px}.pick small{display:block;color:#c5d2df;font-size:10px;margin-top:4px}
+button{border:0;border-radius:9px;padding:9px 13px;background:#477da4;color:white;font-weight:bold;font-size:13px;touch-action:manipulation}
+button:active{filter:brightness(1.25);transform:scale(.97)}
+#start{margin-top:12px;background:#d58a32;color:#171b24;min-width:160px}
+#hud{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:none}
+.health{flex:1;height:17px;border:2px solid #e6eaf2;background:#4b2730;border-radius:5px;overflow:hidden;direction:ltr}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#31c66b,#a8e65b);transition:width .12s}
+.name{font-size:11px;font-weight:bold;text-shadow:1px 1px 3px #000;min-width:65px}
+#timer{font-weight:bold;font-size:19px;background:#111a28dd;padding:4px 9px;border-radius:7px}
+#bottom{height:162px;background:#1c2638;border-top:1px solid #3c4a63;display:flex;align-items:center;justify-content:space-around;padding:8px;gap:8px}
+.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,39px);gap:4px}
+.pad button{padding:0;font-size:18px;background:#344b65}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(75px,1fr));gap:6px;max-width:220px}
+.moves button{padding:11px 5px;font-size:11px;background:#8b4d56}
+#status{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;background:#111a28d9;padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none}
+#result{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;background:#0c1320d9;flex-direction:column;gap:12px}
+#result h2{font-size:26px;margin:0}
+@media(min-width:700px){#screen{height:calc(100dvh - 190px)}#bottom{height:142px}}
+</style>
+</head>
+<body>
+<header><b>🥊 نبرد قهرمانان</b><span>مبارزه دوبعدی | نسخه آزمایشی</span></header>
+<div id="screen">
+<canvas id="arena"></canvas>
+<div id="hud">
+ <div class="name" id="pname">قهرمان تو</div><div class="health"><div class="fill" id="ph"></div></div>
+ <div id="timer">۹۰</div>
+ <div class="health"><div class="fill" id="eh"></div></div><div class="name" id="ename">حریف</div>
+</div>
+<div id="status">شخصیتت را انتخاب کن و مبارزه را شروع کن</div>
+<div id="menu">
+ <h2>انتخاب مبارز</h2><p>هر مبارز سبک، قدرت ویژه و ضربه‌های متفاوت خودش را دارد.</p>
+ <div id="fighters"></div><button id="start">شروع مبارزه</button>
+</div>
+<div id="result"><h2 id="winner">پیروز شدی!</h2><button id="again">مبارزه دوباره</button><button id="choose">انتخاب شخصیت</button></div>
+</div>
+<div id="bottom">
+ <div class="pad">
+  <span></span><button data-key="up">▲</button><span></span>
+  <button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button>
+ </div>
+ <div class="moves">
+  <button data-act="punch">👊 مشت</button><button data-act="kick">🦵 لگد</button>
+  <button data-act="special">✨ ویژه</button><button data-act="block">🛡 دفاع</button>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('arena'),ctx=canvas.getContext('2d');
+const menu=document.getElementById('menu'),result=document.getElementById('result'),status=document.getElementById('status');
+const defs=[
+{id:'blaze',name:'آذر',emoji:'🔥',color:'#e45a36',speed:4.4,power:1.05,special:'موج آتش',desc:'سریع و آتشین',style:'fire'},
+{id:'frost',name:'یخ‌بند',emoji:'❄️',color:'#55bde8',speed:3.4,power:1.2,special:'یخ‌زدگی',desc:'سنگین و قدرتمند',style:'ice'},
+{id:'volt',name:'رعد',emoji:'⚡',color:'#e7c94d',speed:5.2,power:.85,special:'ضربه برق',desc:'بسیار سریع',style:'electric'},
+{id:'shade',name:'سایه',emoji:'🌑',color:'#a58be8',speed:4,power:1.1,special:'موج سایه',desc:'متعادل و مرموز',style:'shadow'}
+];
+let chosen=0,player,enemy,keys={},last=0,elapsed=0,ended=false,raf=0,projectiles=[],particles=[],round=90,aiClock=0;
+let W=800,H=420,ground=335;
+const ui={ph:document.getElementById('ph'),eh:document.getElementById('eh'),timer:document.getElementById('timer'),pname:document.getElementById('pname'),ename:document.getElementById('ename')};
+const fa=n=>String(Math.max(0,Math.ceil(n))).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function fit(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height;ground=H*.80;draw()}
+function makeFighters(){let box=document.getElementById('fighters');box.innerHTML='';defs.forEach((f,i)=>{let b=document.createElement('button');b.className='pick'+(i===chosen?' sel':'');b.innerHTML='<div class="avatar">'+f.emoji+'</div><strong>'+f.name+'</strong><small>'+f.desc+'</small><small>ویژه: '+f.special+'</small>';b.onclick=()=>{chosen=i;makeFighters()};box.appendChild(b)})}
+function fighter(def,x,face){return {def,x,y:ground,face,hp:100,max:100,vy:0,attack:0,attackType:'',cool:0,stun:0,block:false,flash:0,ai:0}}
+function start(){let d=defs[chosen],other=defs[(chosen+1+Math.floor(Math.random()*3))%4];player=fighter(d,W*.25,1);enemy=fighter(other,W*.75,-1);projectiles=[];particles=[];elapsed=0;round=90;ended=false;ui.pname.textContent=d.name;ui.ename.textContent=other.name;menu.style.display='none';result.style.display='none';status.textContent='بجنگ! حرکت کن، ضربه بزن و از ویژه استفاده کن.';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function say(s){status.textContent=s}
+function hit(attacker,target,type){if(attacker.cool>0||attacker.stun>0||ended)return;attacker.attack=.24;attacker.attackType=type;attacker.cool=type==='special'?1.05:.42;
+let dist=Math.abs(attacker.x-target.x),reach=type==='special'?230:type==='kick'?95:75;
+if(type==='special'){projectiles.push({x:attacker.x+attacker.face*35,y:ground-68,vx:attacker.face*(attacker.def.speed*105+250),owner:attacker,damage:attacker.def.power*22,life:1.3,style:attacker.def.style});say(attacker.def.special+'!');return}
+if(dist<reach&&Math.abs(attacker.y-target.y)<75){let blocked=target.block&&target.face===-attacker.face;let dmg=(type==='kick'?14:10)*attacker.def.power*(blocked?.22:1);target.hp=Math.max(0,target.hp-dmg);target.stun=blocked?.08:.22;target.flash=.12;burst(target.x,target.y-55,attacker.def.color,blocked?4:9);say(blocked?'دفاع موفق!':'ضربه برخورد کرد!')}
+}
+function burst(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*230,vy:(Math.random()-.8)*190,life:.35,color})}
+function action(type){if(!player||ended)return;if(type==='block'){player.block=true;return}player.block=false;hit(player,enemy,type)}
+function drawF(f){let x=f.x,y=f.y,face=f.face;ctx.save();ctx.translate(x,y);ctx.scale(face,1);
+ctx.globalAlpha=f.flash>0?.65:1;
+ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,3,28,7,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=f.def.color;ctx.fillRect(-17,-58,34,43);
+ctx.fillStyle='#e8bd91';ctx.beginPath();ctx.arc(0,-73,16,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#20202a';ctx.fillRect(-15,-88,30,8);ctx.fillStyle='#fff';ctx.fillRect(5,-76,4,3);
+ctx.strokeStyle=f.def.color;ctx.lineWidth=11;ctx.lineCap='round';
+let arm=f.attack>0?32:17;ctx.beginPath();ctx.moveTo(10,-49);ctx.lineTo(arm,-48);ctx.stroke();
+ctx.strokeStyle='#252b39';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-8,-17);ctx.lineTo(-13,-2);ctx.moveTo(9,-17);ctx.lineTo(16,-2);ctx.stroke();
+if(f.attack>0){ctx.strokeStyle=f.def.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(28,-48,25,-.9,.9);ctx.stroke()}
+if(f.block){ctx.strokeStyle='#8ed6ff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-49,37,-1.2,1.2);ctx.stroke()}
+ctx.restore();ctx.globalAlpha=1}
+function draw(){ctx.clearRect(0,0,W,H);
+let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#263d61');sky.addColorStop(1,'#131a2c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+for(let i=0;i<7;i++){ctx.fillStyle='#ffffff0a';ctx.beginPath();ctx.arc(W*(i/6),H*.22,28+i%3*10,0,Math.PI*2);ctx.fill()}
+ctx.fillStyle='#30384c';ctx.fillRect(0,ground,W,H-ground);
+ctx.strokeStyle='#65738c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(W,ground);ctx.stroke();
+for(let i=0;i<W;i+=38){ctx.strokeStyle='#ffffff0a';ctx.beginPath();ctx.moveTo(i,ground+3);ctx.lineTo(i+20,H);ctx.stroke()}
+if(player)drawF(player);if(enemy)drawF(enemy);
+projectiles.forEach(p=>{ctx.fillStyle=p.owner.def.color;ctx.shadowColor=p.owner.def.color;ctx.shadowBlur=15;ctx.beginPath();ctx.arc(p.x,p.y,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
+particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/.35);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,5,5)});ctx.globalAlpha=1;
+}
+function update(dt){if(ended)return;elapsed+=dt;round=Math.max(0,90-elapsed);[player,enemy].forEach(f=>{f.cool=Math.max(0,f.cool-dt);f.attack=Math.max(0,f.attack-dt);f.stun=Math.max(0,f.stun-dt);f.flash=Math.max(0,f.flash-dt)});
+if(player.stun<=0){let speed=player.def.speed*58;if(keys.left)player.x-=speed*dt;if(keys.right)player.x+=speed*dt;if(keys.up&&player.y>=ground)player.vy=-330;if(player.vy!==0||player.y<ground){player.vy+=850*dt;player.y+=player.vy*dt;if(player.y>=ground){player.y=ground;player.vy=0}}}
+player.x=Math.max(35,Math.min(W-35,player.x));enemy.x=Math.max(35,Math.min(W-35,enemy.x));
+player.face=player.x<enemy.x?1:-1;enemy.face=enemy.x<player.x?1:-1;
+aiClock-=dt;enemy.block=false;
+if(aiClock<=0&&enemy.stun<=0){let dist=Math.abs(enemy.x-player.x);if(dist>100)enemy.x+=Math.sign(player.x-enemy.x)*enemy.def.speed*44*dt;else if(Math.random()<.22)enemy.block=true;else{let r=Math.random();hit(enemy,player,r<.15?'special':r<.55?'kick':'punch')}aiClock=.34+Math.random()*.4}
+projectiles=projectiles.filter(p=>{p.x+=p.vx*dt;p.life-=dt;let target=p.owner===player?enemy:player;if(Math.abs(p.x-target.x)<25&&Math.abs(p.y-(target.y-60))<55){let blocked=target.block;target.hp=Math.max(0,target.hp-p.damage*(blocked?.25:1));target.stun=.25;target.flash=.12;burst(target.x,target.y-55,p.owner.def.color,10);return false}return p.life>0&&p.x>-30&&p.x<W+30});
+particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.life-=dt;return p.life>0});
+ui.ph.style.width=player.hp+'%';ui.eh.style.width=enemy.hp+'%';ui.timer.textContent=fa(round);
+if(player.hp<=0||enemy.hp<=0||round<=0){ended=true;let won=enemy.hp<player.hp;document.getElementById('winner').textContent=player.hp===enemy.hp?'مساوی شد!':won?'🏆 پیروز شدی!':'حریف برنده شد';result.style.display='flex'}
+}
+function loop(t){let dt=Math.min(.035,(t-last)/1000||0);last=t;update(dt);draw();if(!ended)raf=requestAnimationFrame(loop)}
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.querySelectorAll('[data-act]').forEach(b=>{let a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();action(a)})});
+document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;document.getElementById('choose').onclick=()=>{result.style.display='none';menu.style.display='flex';cancelAnimationFrame(raf);draw()};
+window.addEventListener('keydown',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up'};if(m[e.key])keys[m[e.key]]=true;if(e.key==='j')action('punch');if(e.key==='k')action('kick');if(e.key==='l')action('special');if(e.key==='i')action('block')});
+window.addEventListener('keyup',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up'};if(m[e.key])keys[m[e.key]]=false});
+window.addEventListener('resize',fit);makeFighters();fit();draw();
+})();
+</script>
+</body>
+</html>
