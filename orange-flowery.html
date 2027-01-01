@@ -5250,7 +5250,7 @@ function runAttackDirector(){
  if(state.attackTimer<interval)return;
  state.attackTimer=0;
  state.attackIndex++;
- const family=(Math.floor(state.attackIndex/3)+state.phase)%6;
+ const family=Math.floor((state.attackIndex-1)/3)%6;
  const variant=(state.attackIndex*7+state.phaseTime)%24;
  const banks=[
   [pattern_orange_01,pattern_orange_02,pattern_orange_03,pattern_orange_04,pattern_orange_05,pattern_orange_06,pattern_orange_07,pattern_orange_08,pattern_orange_09,pattern_orange_10,pattern_orange_11,pattern_orange_12,pattern_orange_13,pattern_orange_14,pattern_orange_15,pattern_orange_16,pattern_orange_17,pattern_orange_18,pattern_orange_19,pattern_orange_20,pattern_orange_21,pattern_orange_22,pattern_orange_23,pattern_orange_24],
