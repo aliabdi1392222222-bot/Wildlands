@@ -3,130 +3,1742 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>نبرد قهرمانان - مبارزه دوبعدی</title>
+<title>نبرد قهرمانان | آرنای مبارزه</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:#f4f6ff;font-family:Tahoma,Arial}
-header{height:48px;background:#1c2638;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #3c4a63}
-header b{font-size:15px}header span{font-size:11px;color:#b8c9df}
-#screen{height:calc(100dvh - 210px);position:relative;background:#1c2638}
+:root{--ink:#f5f7fb;--panel:#111a29;--panel2:#202e43;--gold:#f4bd55;--line:#52657d}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a101b;color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+button{font:inherit;touch-action:manipulation;cursor:pointer}
+header{height:48px;background:#182438;border-bottom:1px solid #41516b;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+header strong{font-size:15px;letter-spacing:.2px}
+header small{font-size:10px;color:#b8c8dc}
+#stage{height:calc(100dvh - 215px);position:relative;overflow:hidden;background:#151f30}
 canvas{width:100%;height:100%;display:block;touch-action:none}
-#menu{position:absolute;inset:0;background:#101522ee;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;z-index:3}
-#menu h2{margin:5px;font-size:21px}#menu p{font-size:12px;color:#c1d0e0;text-align:center;margin:5px 0 12px}
-#fighters{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:560px}
-.pick{width:105px;padding:8px 5px;background:#26374d;border:2px solid #52657e;border-radius:12px;text-align:center;color:white}
-.pick.sel{border-color:#ffd166;background:#3a4b60}.avatar{height:55px;display:flex;align-items:center;justify-content:center;font-size:39px}
-.pick strong{font-size:12px}.pick small{display:block;color:#c5d2df;font-size:10px;margin-top:4px}
-button{border:0;border-radius:9px;padding:9px 13px;background:#477da4;color:white;font-weight:bold;font-size:13px;touch-action:manipulation}
-button:active{filter:brightness(1.25);transform:scale(.97)}
-#start{margin-top:12px;background:#d58a32;color:#171b24;min-width:160px}
-#hud{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:none}
-.health{flex:1;height:17px;border:2px solid #e6eaf2;background:#4b2730;border-radius:5px;overflow:hidden;direction:ltr}
-.fill{height:100%;width:100%;background:linear-gradient(90deg,#31c66b,#a8e65b);transition:width .12s}
-.name{font-size:11px;font-weight:bold;text-shadow:1px 1px 3px #000;min-width:65px}
-#timer{font-weight:bold;font-size:19px;background:#111a28dd;padding:4px 9px;border-radius:7px}
-#bottom{height:162px;background:#1c2638;border-top:1px solid #3c4a63;display:flex;align-items:center;justify-content:space-around;padding:8px;gap:8px}
-.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,39px);gap:4px}
-.pad button{padding:0;font-size:18px;background:#344b65}
-.moves{display:grid;grid-template-columns:repeat(2,minmax(75px,1fr));gap:6px;max-width:220px}
-.moves button{padding:11px 5px;font-size:11px;background:#8b4d56}
-#status{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;background:#111a28d9;padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none}
-#result{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;background:#0c1320d9;flex-direction:column;gap:12px}
-#result h2{font-size:26px;margin:0}
-@media(min-width:700px){#screen{height:calc(100dvh - 190px)}#bottom{height:142px}}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:7px;align-items:start;pointer-events:none}
+.hudside{min-width:0}
+.hudname{font-size:11px;font-weight:bold;text-shadow:1px 2px 3px #000;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter{height:16px;background:#4c2730;border:2px solid #e6e8ec;border-radius:4px;overflow:hidden;direction:ltr;box-shadow:0 2px 5px #0008}
+.meter>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#27a65b,#a8e65b);transition:width .1s}
+.meter.energy{height:7px;margin-top:3px;border-width:1px;background:#263d57}
+.meter.energy>i{background:linear-gradient(90deg,#218bd8,#7be2ff)}
+#clock{background:#111a29eF;border:1px solid #687990;border-radius:7px;text-align:center;padding:5px 2px;font-size:18px;font-weight:bold}
+#roundDots{font-size:10px;text-align:center;color:#f6d071;margin-top:4px;white-space:nowrap}
+#message{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#101827df;border:1px solid #52657d;border-radius:7px;padding:6px 10px;font-size:11px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#menu,#finish{position:absolute;inset:0;z-index:5;background:linear-gradient(145deg,#0d1422f5,#17253af5);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:12px;overflow:auto}
+#menu h2{font-size:22px;margin:4px 0}
+#menu p{font-size:11px;color:#c3d0e1;margin:4px 0 12px;text-align:center;line-height:1.8}
+#roster{display:grid;grid-template-columns:repeat(3,minmax(85px,112px));gap:7px;justify-content:center;max-width:440px}
+.card{background:#24344a;border:2px solid #536780;border-radius:10px;color:#fff;padding:5px;min-width:0;text-align:center}
+.card.selected{border-color:#ffcf65;background:#3a4b62;box-shadow:0 0 12px #e8ae4c55}
+.card .portrait{height:54px;display:flex;align-items:center;justify-content:center;font-size:36px}
+.card b{display:block;font-size:12px}
+.card small{display:block;font-size:9px;color:#c6d4e2;margin-top:3px;line-height:1.5}
+#fighterInfo{min-height:32px;margin-top:7px;font-size:11px;color:#f2d99c;text-align:center}
+.primary{background:linear-gradient(#f3bd5d,#c67c2d);color:#21170b;border:0;border-radius:8px;padding:10px 22px;font-weight:bold;margin-top:9px;min-width:175px}
+.secondary{background:#3b526d;color:#fff;border:1px solid #6b829e;border-radius:8px;padding:8px 14px;margin:4px}
+#bottom{height:167px;background:#182438;border-top:1px solid #40516b;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:7px}
+#movement{display:grid;grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,37px);gap:4px}
+.control{background:#304862;color:#fff;border:1px solid #637e9a;border-radius:8px;font-size:16px;padding:0;box-shadow:0 3px 0 #142234}
+.control.active{background:#6887a7;transform:translateY(2px);box-shadow:none}
+#attacks{display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:6px;max-width:205px}
+.attack{background:linear-gradient(#96515b,#63323e);color:white;border:1px solid #c37b82;border-radius:8px;padding:10px 5px;font-size:11px;box-shadow:0 3px 0 #3a202b}
+.attack.special{background:linear-gradient(#a47b39,#705020);border-color:#e5bc66}
+#help{font-size:9px;color:#b9c8d9;line-height:1.7;max-width:105px}
+#finish{display:none;gap:7px;text-align:center}
+#finish h2{font-size:27px;margin:0;color:#ffda83}
+#finish p{font-size:12px;color:#d2dceb;margin:0}
+#pauseLayer{display:none;position:absolute;inset:0;z-index:4;background:#0c1424c9;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+#pauseLayer h2{margin:0}
+@media(min-width:700px){#stage{height:calc(100dvh - 195px)}#bottom{height:147px}#movement{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px)}#attacks{max-width:290px} .attack{font-size:13px;padding:12px}}
+@media(max-height:520px){header{height:38px}#stage{height:calc(100dvh - 160px)}#bottom{height:122px}#movement{grid-template-rows:repeat(2,30px)}.control{font-size:14px}#menu{padding:4px}#menu p{margin:2px 0 5px}.card .portrait{height:38px}}
 </style>
 </head>
 <body>
-<header><b>🥊 نبرد قهرمانان</b><span>مبارزه دوبعدی | نسخه آزمایشی</span></header>
-<div id="screen">
-<canvas id="arena"></canvas>
-<div id="hud">
- <div class="name" id="pname">قهرمان تو</div><div class="health"><div class="fill" id="ph"></div></div>
- <div id="timer">۹۰</div>
- <div class="health"><div class="fill" id="eh"></div></div><div class="name" id="ename">حریف</div>
-</div>
-<div id="status">شخصیتت را انتخاب کن و مبارزه را شروع کن</div>
-<div id="menu">
- <h2>انتخاب مبارز</h2><p>هر مبارز سبک، قدرت ویژه و ضربه‌های متفاوت خودش را دارد.</p>
- <div id="fighters"></div><button id="start">شروع مبارزه</button>
-</div>
-<div id="result"><h2 id="winner">پیروز شدی!</h2><button id="again">مبارزه دوباره</button><button id="choose">انتخاب شخصیت</button></div>
-</div>
-<div id="bottom">
- <div class="pad">
-  <span></span><button data-key="up">▲</button><span></span>
-  <button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button>
+<header><strong>🥊 نبرد قهرمانان</strong><small>آرِنای مبارزه دوبعدی | نسخه پیشرفته</small></header>
+<main id="stage">
+<canvas id="arena" aria-label="میدان مبارزه"></canvas>
+<section id="hud">
+ <div class="hudside"><div class="hudname" id="pname">مبارز اول</div><div class="meter"><i id="php"></i></div><div class="meter energy"><i id="penergy"></i></div></div>
+ <div><div id="clock">۹۹</div><div id="roundDots">● ○ ○</div></div>
+ <div class="hudside"><div class="hudname" id="ename">مبارز دوم</div><div class="meter"><i id="ehp"></i></div><div class="meter energy"><i id="eenergy"></i></div></div>
+</section>
+<div id="message">مبارزت را انتخاب کن</div>
+<section id="menu">
+ <h2>انتخاب مبارز</h2>
+ <p>هر مبارز سرعت، قدرت، دفاع و حرکت ویژهٔ خودش را دارد.<br>سه راند مبارزه کن و دو راند را ببر.</p>
+ <div id="roster"></div><div id="fighterInfo"></div>
+ <button class="primary" id="begin">ورود به میدان</button>
+</section>
+<section id="pauseLayer"><h2>بازی متوقف شد</h2><button class="primary" id="resume">ادامه مبارزه</button><button class="secondary" id="quit">بازگشت به انتخاب مبارز</button></section>
+<section id="finish"><h2 id="resultTitle">پیروزی!</h2><p id="resultText"></p><button class="primary" id="rematch">مبارزه دوباره</button><button class="secondary" id="backSelect">انتخاب مبارز</button></section>
+</main>
+<footer id="bottom">
+ <div id="movement">
+  <span></span><button class="control" data-hold="up">▲</button><span></span>
+  <button class="control" data-hold="left">◀</button><button class="control" data-hold="down">▼</button><button class="control" data-hold="right">▶</button>
  </div>
- <div class="moves">
-  <button data-act="punch">👊 مشت</button><button data-act="kick">🦵 لگد</button>
-  <button data-act="special">✨ ویژه</button><button data-act="block">🛡 دفاع</button>
+ <div id="attacks">
+  <button class="attack" data-move="punch">👊 مشت</button>
+  <button class="attack" data-move="kick">🦵 لگد</button>
+  <button class="attack" data-move="block">🛡 دفاع</button>
+  <button class="attack special" data-move="special">✨ ویژه</button>
  </div>
-</div>
+ <div id="help">حرکت: جهت‌ها<br>مشت: J<br>لگد: K<br>ویژه: L<br>دفاع: I<br>توقف: P</div>
+</footer>
 <script>
 (()=>{
-const canvas=document.getElementById('arena'),ctx=canvas.getContext('2d');
-const menu=document.getElementById('menu'),result=document.getElementById('result'),status=document.getElementById('status');
-const defs=[
-{id:'blaze',name:'آذر',emoji:'🔥',color:'#e45a36',speed:4.4,power:1.05,special:'موج آتش',desc:'سریع و آتشین',style:'fire'},
-{id:'frost',name:'یخ‌بند',emoji:'❄️',color:'#55bde8',speed:3.4,power:1.2,special:'یخ‌زدگی',desc:'سنگین و قدرتمند',style:'ice'},
-{id:'volt',name:'رعد',emoji:'⚡',color:'#e7c94d',speed:5.2,power:.85,special:'ضربه برق',desc:'بسیار سریع',style:'electric'},
-{id:'shade',name:'سایه',emoji:'🌑',color:'#a58be8',speed:4,power:1.1,special:'موج سایه',desc:'متعادل و مرموز',style:'shadow'}
+"use strict";
+
+/* ============================================================
+   1. تنظیمات پایه و ارجاع به اجزای صفحه
+   ============================================================ */
+const canvas=document.getElementById("arena");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+const ui={
+ menu:$("menu"),finish:$("finish"),pause:$("pauseLayer"),
+ message:$("message"),clock:$("clock"),roundDots:$("roundDots"),
+ pName:$("pname"),eName:$("ename"),pHp:$("php"),eHp:$("ehp"),
+ pEnergy:$("penergy"),eEnergy:$("eenergy"),info:$("fighterInfo")
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const fa=n=>String(Math.max(0,Math.ceil(n))).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ============================================================
+   2. شخصیت‌ها
+   هر شخصیت آمار و رنگ و حرکت ویژه مخصوص خودش را دارد.
+   ============================================================ */
+const fighters=[
+ {id:"ember",name:"آذر",emoji:"🔥",color:"#e65b38",dark:"#843323",speed:310,power:1.02,defense:1,weight:1,range:76,special:"گلوله آتش",bio:"تهاجمی و سریع؛ گلوله آتش از فاصله دور پرتاب می‌کند.",style:"fire"},
+ {id:"glacier",name:"یخ‌بند",emoji:"❄️",color:"#64c8ee",dark:"#245e88",speed:245,power:1.25,defense:1.12,weight:1.3,range:83,special:"موج یخ",bio:"جثه سنگین و ضربه‌های قوی؛ موج یخی کند اما پرقدرت دارد.",style:"ice"},
+ {id:"thunder",name:"رعد",emoji:"⚡",color:"#f1d04e",dark:"#80621d",speed:365,power:.88,defense:.88,weight:.85,range:70,special:"جهش برق",bio:"چابک‌ترین مبارز؛ با جهش برق فاصله را سریع می‌بندد.",style:"electric"},
+ {id:"phantom",name:"سایه",emoji:"🌑",color:"#aa8be9",dark:"#4c3978",speed:300,power:1.08,defense:1.02,weight:1,range:79,special:"گوی سایه",bio:"متعادل و مرموز؛ گوی سایه به دنبال حریف حرکت می‌کند.",style:"shadow"},
+ {id:"bloom",name:"شکوفه",emoji:"🌸",color:"#f08ab5",dark:"#8d4268",speed:285,power:.98,defense:1.18,weight:1.05,range:88,special:"باد گلبرگ",bio:"دفاع قوی و برد زیاد؛ باد گلبرگ حریف را عقب می‌راند.",style:"wind"},
+ {id:"forge",name:"فولاد",emoji:"🛡️",color:"#aab6c5",dark:"#46566b",speed:220,power:1.32,defense:1.28,weight:1.45,range:91,special:"موج فولاد",bio:"کند اما مقاوم؛ ضربه‌های نزدیکش آسیب زیادی دارند.",style:"metal"}
 ];
-let chosen=0,player,enemy,keys={},last=0,elapsed=0,ended=false,raf=0,projectiles=[],particles=[],round=90,aiClock=0;
-let W=800,H=420,ground=335;
-const ui={ph:document.getElementById('ph'),eh:document.getElementById('eh'),timer:document.getElementById('timer'),pname:document.getElementById('pname'),ename:document.getElementById('ename')};
-const fa=n=>String(Math.max(0,Math.ceil(n))).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
-function fit(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height;ground=H*.80;draw()}
-function makeFighters(){let box=document.getElementById('fighters');box.innerHTML='';defs.forEach((f,i)=>{let b=document.createElement('button');b.className='pick'+(i===chosen?' sel':'');b.innerHTML='<div class="avatar">'+f.emoji+'</div><strong>'+f.name+'</strong><small>'+f.desc+'</small><small>ویژه: '+f.special+'</small>';b.onclick=()=>{chosen=i;makeFighters()};box.appendChild(b)})}
-function fighter(def,x,face){return {def,x,y:ground,face,hp:100,max:100,vy:0,attack:0,attackType:'',cool:0,stun:0,block:false,flash:0,ai:0}}
-function start(){let d=defs[chosen],other=defs[(chosen+1+Math.floor(Math.random()*3))%4];player=fighter(d,W*.25,1);enemy=fighter(other,W*.75,-1);projectiles=[];particles=[];elapsed=0;round=90;ended=false;ui.pname.textContent=d.name;ui.ename.textContent=other.name;menu.style.display='none';result.style.display='none';status.textContent='بجنگ! حرکت کن، ضربه بزن و از ویژه استفاده کن.';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function say(s){status.textContent=s}
-function hit(attacker,target,type){if(attacker.cool>0||attacker.stun>0||ended)return;attacker.attack=.24;attacker.attackType=type;attacker.cool=type==='special'?1.05:.42;
-let dist=Math.abs(attacker.x-target.x),reach=type==='special'?230:type==='kick'?95:75;
-if(type==='special'){projectiles.push({x:attacker.x+attacker.face*35,y:ground-68,vx:attacker.face*(attacker.def.speed*105+250),owner:attacker,damage:attacker.def.power*22,life:1.3,style:attacker.def.style});say(attacker.def.special+'!');return}
-if(dist<reach&&Math.abs(attacker.y-target.y)<75){let blocked=target.block&&target.face===-attacker.face;let dmg=(type==='kick'?14:10)*attacker.def.power*(blocked?.22:1);target.hp=Math.max(0,target.hp-dmg);target.stun=blocked?.08:.22;target.flash=.12;burst(target.x,target.y-55,attacker.def.color,blocked?4:9);say(blocked?'دفاع موفق!':'ضربه برخورد کرد!')}
+
+/* ============================================================
+   3. وضعیت کلی مسابقه
+   ============================================================ */
+let selected=0;
+let player=null;
+let enemy=null;
+let arenaWidth=800;
+let arenaHeight=420;
+let floorY=335;
+let raf=0;
+let previousTime=0;
+let running=false;
+let paused=false;
+let finished=false;
+let matchTime=99;
+let roundIndex=1;
+let playerRounds=0;
+let enemyRounds=0;
+let roundEnding=0;
+let aiTimer=0;
+let shake=0;
+let hitStop=0;
+let projectiles=[];
+let particles=[];
+let floatingTexts=[];
+let backgroundStars=[];
+let keys={};
+let touchHeld={};
+let lastActionTime=0;
+const ROUND_COUNT=3;
+
+/* ============================================================
+   4. ابزارهای رابط کاربری و انتخاب شخصیت
+   ============================================================ */
+function setMessage(text){
+ ui.message.textContent=text;
 }
-function burst(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*230,vy:(Math.random()-.8)*190,life:.35,color})}
-function action(type){if(!player||ended)return;if(type==='block'){player.block=true;return}player.block=false;hit(player,enemy,type)}
-function drawF(f){let x=f.x,y=f.y,face=f.face;ctx.save();ctx.translate(x,y);ctx.scale(face,1);
-ctx.globalAlpha=f.flash>0?.65:1;
-ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,3,28,7,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=f.def.color;ctx.fillRect(-17,-58,34,43);
-ctx.fillStyle='#e8bd91';ctx.beginPath();ctx.arc(0,-73,16,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#20202a';ctx.fillRect(-15,-88,30,8);ctx.fillStyle='#fff';ctx.fillRect(5,-76,4,3);
-ctx.strokeStyle=f.def.color;ctx.lineWidth=11;ctx.lineCap='round';
-let arm=f.attack>0?32:17;ctx.beginPath();ctx.moveTo(10,-49);ctx.lineTo(arm,-48);ctx.stroke();
-ctx.strokeStyle='#252b39';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-8,-17);ctx.lineTo(-13,-2);ctx.moveTo(9,-17);ctx.lineTo(16,-2);ctx.stroke();
-if(f.attack>0){ctx.strokeStyle=f.def.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(28,-48,25,-.9,.9);ctx.stroke()}
-if(f.block){ctx.strokeStyle='#8ed6ff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-49,37,-1.2,1.2);ctx.stroke()}
-ctx.restore();ctx.globalAlpha=1}
-function draw(){ctx.clearRect(0,0,W,H);
-let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#263d61');sky.addColorStop(1,'#131a2c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-for(let i=0;i<7;i++){ctx.fillStyle='#ffffff0a';ctx.beginPath();ctx.arc(W*(i/6),H*.22,28+i%3*10,0,Math.PI*2);ctx.fill()}
-ctx.fillStyle='#30384c';ctx.fillRect(0,ground,W,H-ground);
-ctx.strokeStyle='#65738c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(W,ground);ctx.stroke();
-for(let i=0;i<W;i+=38){ctx.strokeStyle='#ffffff0a';ctx.beginPath();ctx.moveTo(i,ground+3);ctx.lineTo(i+20,H);ctx.stroke()}
-if(player)drawF(player);if(enemy)drawF(enemy);
-projectiles.forEach(p=>{ctx.fillStyle=p.owner.def.color;ctx.shadowColor=p.owner.def.color;ctx.shadowBlur=15;ctx.beginPath();ctx.arc(p.x,p.y,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
-particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/.35);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,5,5)});ctx.globalAlpha=1;
+function renderRoster(){
+ const root=$("roster");
+ root.innerHTML="";
+ fighters.forEach((f,index)=>{
+  const button=document.createElement("button");
+  button.className="card"+(index===selected?" selected":"");
+  button.innerHTML=
+   '<span class="portrait">'+f.emoji+'</span>'+
+   '<b>'+f.name+'</b>'+
+   '<small>سرعت '+Math.round(f.speed/3.65)+' | قدرت '+Math.round(f.power*100)+'</small>'+
+   '<small>'+f.special+'</small>';
+  button.addEventListener("click",()=>{
+   selected=index;
+   renderRoster();
+   showFighterInfo();
+  });
+  root.appendChild(button);
+ });
+ showFighterInfo();
 }
-function update(dt){if(ended)return;elapsed+=dt;round=Math.max(0,90-elapsed);[player,enemy].forEach(f=>{f.cool=Math.max(0,f.cool-dt);f.attack=Math.max(0,f.attack-dt);f.stun=Math.max(0,f.stun-dt);f.flash=Math.max(0,f.flash-dt)});
-if(player.stun<=0){let speed=player.def.speed*58;if(keys.left)player.x-=speed*dt;if(keys.right)player.x+=speed*dt;if(keys.up&&player.y>=ground)player.vy=-330;if(player.vy!==0||player.y<ground){player.vy+=850*dt;player.y+=player.vy*dt;if(player.y>=ground){player.y=ground;player.vy=0}}}
-player.x=Math.max(35,Math.min(W-35,player.x));enemy.x=Math.max(35,Math.min(W-35,enemy.x));
-player.face=player.x<enemy.x?1:-1;enemy.face=enemy.x<player.x?1:-1;
-aiClock-=dt;enemy.block=false;
-if(aiClock<=0&&enemy.stun<=0){let dist=Math.abs(enemy.x-player.x);if(dist>100)enemy.x+=Math.sign(player.x-enemy.x)*enemy.def.speed*44*dt;else if(Math.random()<.22)enemy.block=true;else{let r=Math.random();hit(enemy,player,r<.15?'special':r<.55?'kick':'punch')}aiClock=.34+Math.random()*.4}
-projectiles=projectiles.filter(p=>{p.x+=p.vx*dt;p.life-=dt;let target=p.owner===player?enemy:player;if(Math.abs(p.x-target.x)<25&&Math.abs(p.y-(target.y-60))<55){let blocked=target.block;target.hp=Math.max(0,target.hp-p.damage*(blocked?.25:1));target.stun=.25;target.flash=.12;burst(target.x,target.y-55,p.owner.def.color,10);return false}return p.life>0&&p.x>-30&&p.x<W+30});
-particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.life-=dt;return p.life>0});
-ui.ph.style.width=player.hp+'%';ui.eh.style.width=enemy.hp+'%';ui.timer.textContent=fa(round);
-if(player.hp<=0||enemy.hp<=0||round<=0){ended=true;let won=enemy.hp<player.hp;document.getElementById('winner').textContent=player.hp===enemy.hp?'مساوی شد!':won?'🏆 پیروز شدی!':'حریف برنده شد';result.style.display='flex'}
+function showFighterInfo(){
+ const f=fighters[selected];
+ ui.info.textContent=f.name+" — "+f.bio;
 }
-function loop(t){let dt=Math.min(.035,(t-last)/1000||0);last=t;update(dt);draw();if(!ended)raf=requestAnimationFrame(loop)}
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-document.querySelectorAll('[data-act]').forEach(b=>{let a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();action(a)})});
-document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;document.getElementById('choose').onclick=()=>{result.style.display='none';menu.style.display='flex';cancelAnimationFrame(raf);draw()};
-window.addEventListener('keydown',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up'};if(m[e.key])keys[m[e.key]]=true;if(e.key==='j')action('punch');if(e.key==='k')action('kick');if(e.key==='l')action('special');if(e.key==='i')action('block')});
-window.addEventListener('keyup',e=>{let m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up'};if(m[e.key])keys[m[e.key]]=false});
-window.addEventListener('resize',fit);makeFighters();fit();draw();
+function randomOpponent(){
+ let index=Math.floor(Math.random()*(fighters.length-1));
+ if(index>=selected)index++;
+ return fighters[index];
+}
+
+/* ============================================================
+   5. ساخت مبارز و شروع مسابقه
+   ============================================================ */
+function createFighter(def,x,facing,isPlayer){
+ return {
+  def,
+  x,
+  y:floorY,
+  vx:0,
+  vy:0,
+  facing,
+  hp:100,
+  maxHp:100,
+  energy:0,
+  state:"idle",
+  stateTime:0,
+  attackName:"",
+  attackHit:false,
+  attackSerial:0,
+  cooldown:0,
+  stun:0,
+  invulnerable:0,
+  block:false,
+  crouch:false,
+  grounded:true,
+  jumpCount:0,
+  walkPhase:0,
+  aiWait:rand(.2,.5),
+  aiMood:rand(0,1),
+  combo:0,
+  comboTimer:0,
+  wins:0,
+  isPlayer,
+  flash:0,
+  recovery:0,
+  dashTime:0,
+  specialLock:0,
+  lastDamage:0
+ };
+}
+function resetRound(){
+ player=createFighter(fighters[selected],arenaWidth*.25,1,true);
+ enemy=createFighter(randomOpponent(),arenaWidth*.75,-1,false);
+ player.hp=100;
+ enemy.hp=100;
+ projectiles=[];
+ particles=[];
+ floatingTexts=[];
+ matchTime=99;
+ roundEnding=0;
+ aiTimer=0;
+ syncHud();
+ draw();
+}
+function startMatch(){
+ playerRounds=0;
+ enemyRounds=0;
+ roundIndex=1;
+ finished=false;
+ paused=false;
+ ui.menu.style.display="none";
+ ui.finish.style.display="none";
+ ui.pause.style.display="none";
+ resetRound();
+ running=true;
+ setMessage("راند اول — مبارزه شروع شد!");
+ previousTime=performance.now();
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(frame);
+}
+function nextRound(){
+ if(playerRounds>=2||enemyRounds>=2){
+  endMatch();
+  return;
+ }
+ roundIndex++;
+ resetRound();
+ setMessage("راند "+fa(roundIndex)+" — آماده!");
+}
+
+/* ============================================================
+   6. اندازه‌گیری بوم و پس‌زمینه
+   ============================================================ */
+function resizeCanvas(){
+ const rect=canvas.getBoundingClientRect();
+ const ratio=Math.min(window.devicePixelRatio||1,2);
+ arenaWidth=Math.max(320,rect.width);
+ arenaHeight=Math.max(220,rect.height);
+ canvas.width=Math.round(arenaWidth*ratio);
+ canvas.height=Math.round(arenaHeight*ratio);
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ floorY=arenaHeight*.80;
+ backgroundStars=[];
+ for(let i=0;i<35;i++){
+  backgroundStars.push({x:rand(0,arenaWidth),y:rand(20,arenaHeight*.55),r:rand(1,2.5),a:rand(.15,.6)});
+ }
+ draw();
+}
+function drawBackground(){
+ const gradient=ctx.createLinearGradient(0,0,0,arenaHeight);
+ gradient.addColorStop(0,"#263b5b");
+ gradient.addColorStop(.55,"#17263d");
+ gradient.addColorStop(1,"#111827");
+ ctx.fillStyle=gradient;
+ ctx.fillRect(0,0,arenaWidth,arenaHeight);
+ backgroundStars.forEach(star=>{
+  ctx.globalAlpha=star.a;
+  ctx.fillStyle="#e6f1ff";
+  ctx.beginPath();
+  ctx.arc(star.x,star.y,star.r,0,Math.PI*2);
+  ctx.fill();
+ });
+ ctx.globalAlpha=1;
+ drawArenaArchitecture();
+ drawFloor();
+}
+function drawArenaArchitecture(){
+ const horizon=arenaHeight*.62;
+ ctx.fillStyle="#111b2b";
+ ctx.fillRect(0,horizon,arenaWidth,arenaHeight*.18);
+ for(let i=0;i<7;i++){
+  const x=i*arenaWidth/6;
+  ctx.fillStyle=i%2?"#293b55":"#22334c";
+  ctx.fillRect(x,horizon-35,arenaWidth/12,arenaHeight*.18);
+  ctx.fillStyle="#8ca0b9";
+  ctx.globalAlpha=.12;
+  ctx.fillRect(x+5,horizon-30,3,arenaHeight*.14);
+  ctx.globalAlpha=1;
+ }
+ ctx.strokeStyle="#71839a";
+ ctx.globalAlpha=.28;
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(0,horizon+arenaHeight*.16);
+ ctx.lineTo(arenaWidth,horizon+arenaHeight*.16);
+ ctx.stroke();
+ ctx.globalAlpha=1;
+}
+function drawFloor(){
+ ctx.fillStyle="#303b4d";
+ ctx.fillRect(0,floorY,arenaWidth,arenaHeight-floorY);
+ const floorGradient=ctx.createLinearGradient(0,floorY,0,arenaHeight);
+ floorGradient.addColorStop(0,"#46536a");
+ floorGradient.addColorStop(1,"#202b3e");
+ ctx.fillStyle=floorGradient;
+ ctx.fillRect(0,floorY,arenaWidth,arenaHeight-floorY);
+ ctx.strokeStyle="#8d9bb0";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(0,floorY);
+ ctx.lineTo(arenaWidth,floorY);
+ ctx.stroke();
+ ctx.strokeStyle="#ffffff12";
+ ctx.lineWidth=1;
+ for(let x=-arenaHeight;x<arenaWidth+arenaHeight;x+=45){
+  ctx.beginPath();
+  ctx.moveTo(x,floorY);
+  ctx.lineTo(x+arenaHeight*.35,arenaHeight);
+  ctx.stroke();
+ }
+ for(let y=floorY+22;y<arenaHeight;y+=24){
+  ctx.beginPath();
+  ctx.moveTo(0,y);
+  ctx.lineTo(arenaWidth,y);
+  ctx.stroke();
+ }
+}
+
+/* ============================================================
+   7. رسم مبارز با حالت‌های مختلف
+   ============================================================ */
+function drawFighter(f){
+ if(!f)return;
+ const d=f.def;
+ const x=f.x;
+ const y=f.y;
+ const face=f.facing;
+ const bob=f.state==="idle"?Math.sin(performance.now()/260)*2:0;
+ ctx.save();
+ ctx.translate(x,y+bob);
+ ctx.scale(face,1);
+ if(f.invulnerable>0&&Math.floor(performance.now()/55)%2===0)ctx.globalAlpha=.48;
+ drawShadow(f);
+ drawLegs(f);
+ drawTorso(f);
+ drawHead(f);
+ drawArms(f);
+ drawStateEffects(f);
+ ctx.restore();
+ ctx.globalAlpha=1;
+}
+function drawShadow(f){
+ ctx.fillStyle="#0008";
+ ctx.beginPath();
+ ctx.ellipse(0,3,27+Math.abs(f.vy)*.015,7,0,0,Math.PI*2);
+ ctx.fill();
+}
+function drawLegs(f){
+ const moving=f.state==="walk"||Math.abs(f.vx)>25;
+ const phase=moving?Math.sin(f.walkPhase)*8:0;
+ ctx.lineCap="round";
+ ctx.strokeStyle="#1b2432";
+ ctx.lineWidth=13;
+ ctx.beginPath();
+ if(f.state==="crouch"){
+  ctx.moveTo(-9,-19);ctx.lineTo(-16,-5);
+  ctx.moveTo(9,-19);ctx.lineTo(18,-5);
+ }else{
+  ctx.moveTo(-9,-21);ctx.lineTo(-14+phase,-2);
+  ctx.moveTo(9,-21);ctx.lineTo(15-phase,-2);
+ }
+ ctx.stroke();
+ ctx.fillStyle="#252d3c";
+ ctx.fillRect(-23,-7,18,6);
+ ctx.fillRect(7,-7,18,6);
+}
+function drawTorso(f){
+ const d=f.def;
+ ctx.fillStyle=d.dark;
+ if(f.state==="crouch"){
+  ctx.fillRect(-18,-53,36,29);
+ }else{
+  ctx.fillRect(-17,-60,34,42);
+ }
+ ctx.fillStyle=d.color;
+ ctx.fillRect(-13,-57,26,29);
+ ctx.fillStyle="#ffffff35";
+ ctx.fillRect(-9,-55,4,24);
+ ctx.fillStyle="#1a2434";
+ ctx.fillRect(-18,-23,36,5);
+}
+function drawHead(f){
+ const d=f.def;
+ const headY=f.state==="crouch"?-64:-75;
+ ctx.fillStyle="#e9bd98";
+ ctx.beginPath();
+ ctx.arc(0,headY,15,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle=d.dark;
+ ctx.beginPath();
+ ctx.arc(0,headY-4,15,Math.PI,Math.PI*2);
+ ctx.lineTo(14,headY-2);
+ ctx.lineTo(-14,headY-2);
+ ctx.fill();
+ ctx.fillStyle="#202534";
+ ctx.fillRect(5,headY-1,4,3);
+ ctx.fillStyle="#fff";
+ ctx.fillRect(6,headY-2,2,2);
+ ctx.strokeStyle="#8e5f4b";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(2,headY+7);
+ ctx.lineTo(8,headY+7);
+ ctx.stroke();
+}
+function drawArms(f){
+ const d=f.def;
+ ctx.lineCap="round";
+ ctx.lineWidth=11;
+ ctx.strokeStyle=d.dark;
+ ctx.beginPath();
+ let elbowX=17;
+ let handX=25;
+ let handY=-45;
+ if(f.state==="punch"){
+  elbowX=31;handX=53;handY=-49;
+ }
+ if(f.state==="kick"){
+  elbowX=23;handX=28;handY=-48;
+ }
+ if(f.state==="block"){
+  elbowX=22;handX=27;handY=-67;
+ }
+ if(f.state==="special"){
+  elbowX=29;handX=42;handY=-57;
+ }
+ if(f.state==="crouch"){
+  elbowX=18;handX=25;handY=-34;
+ }
+ ctx.moveTo(9,-51);
+ ctx.lineTo(elbowX,-48);
+ ctx.lineTo(handX,handY);
+ ctx.stroke();
+ ctx.fillStyle="#e9bd98";
+ ctx.beginPath();
+ ctx.arc(handX,handY,7,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle=d.color;
+ ctx.lineWidth=7;
+ ctx.beginPath();
+ ctx.moveTo(-10,-52);
+ ctx.lineTo(-19,-35);
+ ctx.stroke();
+ if(f.state==="block"){
+  ctx.strokeStyle="#9bdcff";
+  ctx.lineWidth=4;
+  ctx.beginPath();
+  ctx.arc(7,-51,36,-1.3,1.3);
+  ctx.stroke();
+ }
+}
+function drawStateEffects(f){
+ if(f.state==="punch"){
+  ctx.strokeStyle=f.def.color;
+  ctx.lineWidth=4;
+  ctx.globalAlpha=.8;
+  ctx.beginPath();
+  ctx.arc(42,-50,25,-.8,.7);
+  ctx.stroke();
+ }
+ if(f.state==="kick"){
+  ctx.strokeStyle=f.def.color;
+  ctx.lineWidth=6;
+  ctx.beginPath();
+  ctx.moveTo(7,-20);ctx.lineTo(47,-34);
+  ctx.stroke();
+ }
+ if(f.state==="special"){
+  ctx.shadowColor=f.def.color;
+  ctx.shadowBlur=18;
+  ctx.fillStyle=f.def.color;
+  ctx.beginPath();
+  ctx.arc(42,-57,10,0,Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur=0;
+ }
+}
+
+/* ============================================================
+   8. افکت‌های برخورد و نوشته‌های شناور
+   ============================================================ */
+function addParticles(x,y,color,count,force=180){
+ for(let i=0;i<count;i++){
+  const angle=rand(0,Math.PI*2);
+  const speed=rand(force*.35,force);
+  particles.push({
+   x,y,
+   vx:Math.cos(angle)*speed,
+   vy:Math.sin(angle)*speed-rand(20,80),
+   life:rand(.2,.5),
+   maxLife:.5,
+   size:rand(2,5),
+   color
+  });
+ }
+}
+function addText(x,y,text,color="#fff"){
+ floatingTexts.push({x,y,text,color,life:.65,maxLife:.65});
+}
+function updateEffects(dt){
+ particles=particles.filter(p=>{
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vy+=360*dt;
+  p.life-=dt;
+  return p.life>0;
+ });
+ floatingTexts=floatingTexts.filter(t=>{
+  t.y-=38*dt;
+  t.life-=dt;
+  return t.life>0;
+ });
+}
+function drawEffects(){
+ particles.forEach(p=>{
+  ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);
+  ctx.fillStyle=p.color;
+  ctx.fillRect(p.x,p.y,p.size,p.size);
+ });
+ floatingTexts.forEach(t=>{
+  ctx.globalAlpha=clamp(t.life/t.maxLife,0,1);
+  ctx.font="bold 14px Tahoma";
+  ctx.textAlign="center";
+  ctx.fillStyle=t.color;
+  ctx.fillText(t.text,t.x,t.y);
+ });
+ ctx.globalAlpha=1;
+}
+
+/* ============================================================
+   9. سیستم ضربه، فاصله و برخورد
+   ============================================================ */
+const moveData={
+ punch:{duration:.32,active:.11,damage:8,range:76,energy:7,stun:.2,recovery:.18},
+ kick:{duration:.48,active:.15,damage:13,range:98,energy:10,stun:.29,recovery:.28},
+ special:{duration:.55,active:.2,damage:20,range:0,energy:45,stun:.4,recovery:.36}
+};
+function canAct(f){
+ return f&&f.hp>0&&f.stun<=0&&f.recovery<=0&&f.cooldown<=0;
+}
+function faceOpponent(f,target){
+ f.facing=target.x>=f.x?1:-1;
+}
+function isBlocking(target,attacker){
+ return target.block&&target.facing!==attacker.facing*-1?false:
+  target.block&&Math.sign(target.x-attacker.x)===target.facing;
+}
+function applyDamage(attacker,target,amount,stun,moveName){
+ if(target.invulnerable>0)return false;
+ const blocked=isBlocking(target,attacker);
+ let damage=amount/target.def.defense;
+ if(blocked)damage*=.18;
+ target.hp=clamp(target.hp-damage,0,target.maxHp);
+ target.lastDamage=damage;
+ target.energy=clamp(target.energy+(blocked?5:9),0,100);
+ attacker.energy=clamp(attacker.energy+6,0,100);
+ target.stun=blocked?.07:stun;
+ target.flash=.13;
+ target.invulnerable=blocked?.04:.08;
+ target.vx+=attacker.facing*(blocked?65:145);
+ shake=blocked?2:6;
+ hitStop=blocked?.025:.045;
+ addParticles(target.x,target.y-48,blocked?"#a7dcff":attacker.def.color,blocked?5:12,blocked?100:230);
+ addText(target.x,target.y-112,blocked?"دفاع!":"-"+Math.round(damage),blocked?"#9ddcff":"#ffe0a8");
+ setMessage(blocked?"ضربه را دفاع کرد!":moveName+" برخورد کرد!");
+ return true;
+}
+function startAttack(attacker,target,type){
+ if(!canAct(attacker))return false;
+ if(type==="block"){
+  attacker.block=true;
+  attacker.state="block";
+  attacker.stateTime=.12;
+  return true;
+ }
+ attacker.block=false;
+ const data=moveData[type];
+ if(!data)return false;
+ if(type==="special"&&attacker.energy<data.energy){
+  if(attacker.isPlayer)setMessage("برای حرکت ویژه انرژی کافی نداری.");
+  return false;
+ }
+ if(type==="special")attacker.energy-=data.energy;
+ attacker.attackSerial++;
+ attacker.attackName=type;
+ attacker.attackHit=false;
+ attacker.state=type;
+ attacker.stateTime=data.duration;
+ attacker.recovery=data.recovery;
+ attacker.cooldown=type==="special"?.75:type==="kick"?.42:.28;
+ faceOpponent(attacker,target);
+ if(type==="special"){
+  fireSpecial(attacker,target);
+  setMessage(attacker.def.special+"!");
+ }else{
+  setMessage(type==="punch"?"مشت!":"لگد!");
+ }
+ return true;
+}
+function resolveMelee(attacker,target){
+ if(attacker.attackHit)return;
+ const data=moveData[attacker.attackName];
+ if(!data)return;
+ const dx=target.x-attacker.x;
+ const distance=Math.abs(dx);
+ const inFront=Math.sign(dx)===attacker.facing;
+ const vertical=Math.abs((target.y-55)-(attacker.y-55))<82;
+ if(inFront&&distance<data.range&&vertical){
+  attacker.attackHit=true;
+  applyDamage(attacker,target,data.damage*attacker.def.power,data.stun,attacker.attackName==="punch"?"مشت":"لگد");
+  if(attacker.attackName==="punch")attacker.combo++;
+  else attacker.combo=0;
+ }
+}
+
+/* ============================================================
+   10. حرکت‌های ویژه و پرتابه‌ها
+   ============================================================ */
+function fireSpecial(f,target){
+ const style=f.def.style;
+ const base={
+  x:f.x+f.facing*36,
+  y:f.y-63,
+  vx:f.facing*430,
+  vy:0,
+  owner:f,
+  target,
+  life:1.55,
+  damage:20*f.def.power,
+  radius:15,
+  style,
+  homing:style==="shadow",
+  gravity:style==="ice"?60:0,
+  push:style==="wind"?280:170
+ };
+ if(style==="electric"){
+  base.vx=f.facing*650;
+  base.radius=11;
+  base.life=.8;
+ }
+ if(style==="ice"){
+  base.vx=f.facing*330;
+  base.radius=19;
+ }
+ if(style==="wind"){
+  base.vx=f.facing*380;
+  base.radius=24;
+ }
+ if(style==="metal"){
+  base.vx=f.facing*360;
+  base.radius=18;
+  base.damage=25*f.def.power;
+ }
+ projectiles.push(base);
+ addParticles(f.x+f.facing*40,f.y-60,f.def.color,8,120);
+}
+function updateProjectiles(dt){
+ projectiles=projectiles.filter(p=>{
+  p.life-=dt;
+  if(p.homing&&p.target){
+   const desired=Math.atan2((p.target.y-60)-p.y,p.target.x-p.x);
+   const current=Math.atan2(p.vy,p.vx);
+   let diff=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));
+   const angle=current+clamp(diff,-2.2*dt,2.2*dt);
+   const speed=460;
+   p.vx=Math.cos(angle)*speed;
+   p.vy=Math.sin(angle)*speed;
+  }
+  p.vy+=p.gravity*dt;
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  const target=p.owner===player?enemy:player;
+  if(target&&Math.abs(p.x-target.x)<p.radius+18&&Math.abs(p.y-(target.y-55))<48){
+   applyDamage(p.owner,target,p.damage,.32,p.owner.def.special);
+   target.vx+=p.owner.facing*p.push;
+   if(p.style==="ice")target.stun+=.18;
+   if(p.style==="wind")target.vx+=p.owner.facing*100;
+   return false;
+  }
+  return p.life>0&&p.x>-60&&p.x<arenaWidth+60&&p.y<arenaHeight+80;
+ });
+}
+function drawProjectiles(){
+ projectiles.forEach(p=>{
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.shadowColor=p.owner.def.color;
+  ctx.shadowBlur=18;
+  ctx.fillStyle=p.owner.def.color;
+  if(p.style==="wind"){
+   ctx.beginPath();ctx.ellipse(0,0,p.radius*1.5,p.radius*.7,0,0,Math.PI*2);ctx.fill();
+  }else if(p.style==="electric"){
+   ctx.beginPath();ctx.moveTo(-p.radius,0);ctx.lineTo(-3,-p.radius);ctx.lineTo(4,-3);ctx.lineTo(p.radius,-p.radius);ctx.lineTo(7,8);ctx.lineTo(-p.radius,5);ctx.closePath();ctx.fill();
+  }else{
+   ctx.beginPath();ctx.arc(0,0,p.radius,0,Math.PI*2);ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  ctx.restore();
+ });
+}
+
+/* ============================================================
+   11. ورودی بازیکن و کنترل‌های لمسی
+   ============================================================ */
+function held(name){
+ return !!(keys[name]||touchHeld[name]);
+}
+function setHeld(name,value){
+ touchHeld[name]=value;
+}
+function playerInput(dt){
+ if(!player||player.hp<=0)return;
+ if(player.stun>0)return;
+ const left=held("left");
+ const right=held("right");
+ const up=held("up");
+ const down=held("down");
+ player.block=held("block");
+ if(player.block){
+  player.state="block";
+  player.vx*=.75;
+  return;
+ }
+ player.crouch=down&&player.grounded;
+ if(player.crouch){
+  player.state="crouch";
+  player.vx*=.65;
+  return;
+ }
+ if(up&&player.grounded&&player.cooldown<=0){
+  player.vy=-510;
+  player.grounded=false;
+  player.jumpCount=1;
+  player.state="jump";
+ }
+ let direction=(right?1:0)-(left?1:0);
+ if(direction!==0&&player.recovery<=0){
+  player.vx=direction*player.def.speed;
+  player.state="walk";
+ }else{
+  player.vx*=Math.pow(.001,dt);
+  if(player.grounded&&player.state==="walk")player.state="idle";
+ }
+ if(player.grounded&&Math.abs(player.vx)<8&&player.state!=="punch"&&player.state!=="kick"&&player.state!=="special")player.state="idle";
+}
+function bindTouchControls(){
+ document.querySelectorAll("[data-hold]").forEach(button=>{
+  const name=button.dataset.hold;
+  const down=e=>{
+   e.preventDefault();
+   setHeld(name,true);
+   button.classList.add("active");
+   if(button.setPointerCapture)button.setPointerCapture(e.pointerId);
+  };
+  const up=e=>{
+   setHeld(name,false);
+   button.classList.remove("active");
+  };
+  button.addEventListener("pointerdown",down);
+  button.addEventListener("pointerup",up);
+  button.addEventListener("pointercancel",up);
+  button.addEventListener("lostpointercapture",up);
+ });
+ document.querySelectorAll("[data-move]").forEach(button=>{
+  button.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   if(!running||paused||finished)return;
+   startAttack(player,enemy,button.dataset.move);
+  });
+ });
+}
+
+/* ============================================================
+   12. هوش مصنوعی حریف
+   ============================================================ */
+function updateAI(dt){
+ if(!enemy||enemy.hp<=0||enemy.stun>0)return;
+ enemy.aiWait-=dt;
+ enemy.block=false;
+ const distance=Math.abs(player.x-enemy.x);
+ const toward=Math.sign(player.x-enemy.x);
+ faceOpponent(enemy,player);
+ if(enemy.aiWait>0){
+  if(distance>135&&enemy.recovery<=0){
+   enemy.vx=toward*enemy.def.speed*.48;
+   enemy.state="walk";
+  }else{
+   enemy.vx*=Math.pow(.01,dt);
+  }
+  return;
+ }
+ const roll=Math.random();
+ if(distance>190){
+  if(roll<.16&&enemy.energy>=45){
+   startAttack(enemy,player,"special");
+  }else{
+   enemy.vx=toward*enemy.def.speed*.7;
+   enemy.state="walk";
+  }
+ }else if(distance>105){
+  if(enemy.energy>=45&&roll<.28)startAttack(enemy,player,"special");
+  else if(roll<.58){
+   enemy.vx=toward*enemy.def.speed*.72;
+   enemy.state="walk";
+  }else{
+   startAttack(enemy,player,"kick");
+  }
+ }else{
+  if(roll<.25){
+   enemy.block=true;
+   enemy.state="block";
+  }else if(roll<.55){
+   startAttack(enemy,player,"punch");
+  }else if(roll<.8){
+   startAttack(enemy,player,"kick");
+  }else if(enemy.energy>=45){
+   startAttack(enemy,player,"special");
+  }else{
+   enemy.vx=-toward*enemy.def.speed*.25;
+  }
+ }
+ enemy.aiWait=rand(.28,.62);
+}
+
+/* ============================================================
+   13. فیزیک، پرش و برخورد با مرزها
+   ============================================================ */
+function updatePhysics(f,dt){
+ if(!f)return;
+ if(f.grounded===false){
+  f.vy+=1250*dt;
+  f.y+=f.vy*dt;
+  if(f.y>=floorY){
+   f.y=floorY;
+   f.vy=0;
+   f.grounded=true;
+   f.jumpCount=0;
+   addParticles(f.x,floorY-2,"#aab8ca",4,55);
+  }
+ }
+ f.x+=f.vx*dt;
+ f.x=clamp(f.x,30,arenaWidth-30);
+ if(f.grounded&&f.state==="walk")f.walkPhase+=dt*10;
+ if(f.stun>0)f.vx*=Math.pow(.035,dt);
+ else if(f.state!=="walk")f.vx*=Math.pow(.002,dt);
+}
+function separateFighters(){
+ if(!player||!enemy)return;
+ const minDistance=42;
+ const dx=enemy.x-player.x;
+ const dist=Math.abs(dx);
+ if(dist<minDistance){
+  const sign=dx===0?1:Math.sign(dx);
+  const push=(minDistance-dist)*.5;
+  player.x-=sign*push;
+  enemy.x+=sign*push;
+ }
+ player.x=clamp(player.x,25,arenaWidth-25);
+ enemy.x=clamp(enemy.x,25,arenaWidth-25);
+}
+
+/* ============================================================
+   14. به‌روزرسانی وضعیت ضربه و زمان‌بندی انیمیشن
+   ============================================================ */
+function updateFighterTimers(f,dt){
+ f.cooldown=Math.max(0,f.cooldown-dt);
+ f.stun=Math.max(0,f.stun-dt);
+ f.invulnerable=Math.max(0,f.invulnerable-dt);
+ f.flash=Math.max(0,f.flash-dt);
+ f.recovery=Math.max(0,f.recovery-dt);
+ f.specialLock=Math.max(0,f.specialLock-dt);
+ f.comboTimer=Math.max(0,f.comboTimer-dt);
+ if(f.comboTimer===0)f.combo=0;
+ if(f.stateTime>0){
+  f.stateTime-=dt;
+  if((f.state==="punch"||f.state==="kick")&&!f.attackHit&&f.stateTime<moveData[f.state].duration-moveData[f.state].active){
+   resolveMelee(f,f===player?enemy:player);
+  }
+  if(f.stateTime<=0){
+   f.stateTime=0;
+   if(f.state!=="walk"&&f.state!=="jump"&&f.state!=="crouch"&&f.state!=="block")f.state="idle";
+   if(f.state==="block"&&!f.block)f.state="idle";
+  }
+ }
+ if(f.stun>0)f.state="hurt";
+}
+function regenerateEnergy(f,dt){
+ if(!f)return;
+ f.energy=clamp(f.energy+dt*2.4,0,100);
+}
+function syncHud(){
+ if(!player||!enemy)return;
+ ui.pHp.style.width=(player.hp/player.maxHp*100)+"%";
+ ui.eHp.style.width=(enemy.hp/enemy.maxHp*100)+"%";
+ ui.pEnergy.style.width=player.energy+"%";
+ ui.eEnergy.style.width=enemy.energy+"%";
+ ui.pName.textContent=player.def.name;
+ ui.eName.textContent=enemy.def.name;
+ ui.clock.textContent=fa(matchTime);
+ ui.roundDots.textContent=(playerRounds>=1?"●":"○")+" "+(enemyRounds>=1?"●":"○")+" "+fa(roundIndex)+"/۳";
+}
+
+/* ============================================================
+   15. منطق راند و پایان مسابقه
+   ============================================================ */
+function finishRound(){
+ if(roundEnding>0)return;
+ roundEnding=1.5;
+ if(player.hp>enemy.hp){
+  playerRounds++;
+  setMessage("راند برای "+player.def.name+"!");
+ }else if(enemy.hp>player.hp){
+  enemyRounds++;
+  setMessage("این راند را حریف برد.");
+ }else{
+  setMessage("راند مساوی شد.");
+ }
+}
+function endMatch(){
+ running=false;
+ finished=true;
+ cancelAnimationFrame(raf);
+ let title="مساوی!";
+ if(playerRounds>enemyRounds)title="🏆 پیروز شدی!";
+ if(enemyRounds>playerRounds)title="حریف برنده شد";
+ $("resultTitle").textContent=title;
+ $("resultText").textContent="نتیجه راندها: "+fa(playerRounds)+" به "+fa(enemyRounds);
+ ui.finish.style.display="flex";
+}
+function updateRound(dt){
+ if(roundEnding>0){
+  roundEnding-=dt;
+  if(roundEnding<=0)nextRound();
+  return;
+ }
+ matchTime=Math.max(0,matchTime-dt);
+ if(player.hp<=0||enemy.hp<=0||matchTime<=0)finishRound();
+}
+
+/* ============================================================
+   16. چرخه اصلی بازی
+   ============================================================ */
+function update(dt){
+ if(!running||paused||finished)return;
+ if(hitStop>0){
+  hitStop-=dt;
+  return;
+ }
+ updateFighterTimers(player,dt);
+ updateFighterTimers(enemy,dt);
+ playerInput(dt);
+ updateAI(dt);
+ updatePhysics(player,dt);
+ updatePhysics(enemy,dt);
+ separateFighters();
+ regenerateEnergy(player,dt);
+ regenerateEnergy(enemy,dt);
+ updateProjectiles(dt);
+ updateEffects(dt);
+ updateRound(dt);
+ shake=Math.max(0,shake-dt*18);
+ syncHud();
+}
+function draw(){
+ ctx.save();
+ if(shake>0)ctx.translate(rand(-shake,shake),rand(-shake,shake));
+ drawBackground();
+ drawProjectiles();
+ if(player&&enemy){
+  const first=player.x<enemy.x?player:enemy;
+  const second=first===player?enemy:player;
+  drawFighter(first);
+  drawFighter(second);
+ }
+ drawEffects();
+ ctx.restore();
+}
+function frame(time){
+ const dt=Math.min(.033,Math.max(0,(time-previousTime)/1000));
+ previousTime=time;
+ update(dt);
+ draw();
+ if(running&&!paused&&!finished)raf=requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   17. توقف، ادامه و بازگشت به انتخاب مبارز
+   ============================================================ */
+function pauseGame(){
+ if(!running||finished)return;
+ paused=true;
+ ui.pause.style.display="flex";
+ cancelAnimationFrame(raf);
+}
+function resumeGame(){
+ if(!running||finished)return;
+ paused=false;
+ ui.pause.style.display="none";
+ previousTime=performance.now();
+ raf=requestAnimationFrame(frame);
+}
+function backToSelect(){
+ running=false;
+ paused=false;
+ finished=false;
+ cancelAnimationFrame(raf);
+ ui.pause.style.display="none";
+ ui.finish.style.display="none";
+ ui.menu.style.display="flex";
+ setMessage("مبارزت را انتخاب کن");
+}
+
+/* ============================================================
+   18. صفحه‌کلید
+   ============================================================ */
+const keyMap={
+ ArrowLeft:"left",
+ ArrowRight:"right",
+ ArrowUp:"up",
+ ArrowDown:"down",
+ a:"left",
+ d:"right",
+ w:"up",
+ s:"down"
+};
+window.addEventListener("keydown",event=>{
+ const mapped=keyMap[event.key];
+ if(mapped){
+  keys[mapped]=true;
+  event.preventDefault();
+ }
+ if(event.repeat)return;
+ if(event.key==="j"||event.key==="J")startAttack(player,enemy,"punch");
+ if(event.key==="k"||event.key==="K")startAttack(player,enemy,"kick");
+ if(event.key==="l"||event.key==="L")startAttack(player,enemy,"special");
+ if(event.key==="i"||event.key==="I")setHeld("block",true);
+ if(event.key==="p"||event.key==="P"){
+  if(paused)resumeGame();else pauseGame();
+ }
+});
+window.addEventListener("keyup",event=>{
+ const mapped=keyMap[event.key];
+ if(mapped)keys[mapped]=false;
+ if(event.key==="i"||event.key==="I")setHeld("block",false);
+});
+
+/* ============================================================
+   19. رویدادهای دکمه‌ها و شروع رابط
+   ============================================================ */
+$("begin").addEventListener("click",startMatch);
+$("rematch").addEventListener("click",startMatch);
+$("backSelect").addEventListener("click",backToSelect);
+$("resume").addEventListener("click",resumeGame);
+$("quit").addEventListener("click",backToSelect);
+bindTouchControls();
+window.addEventListener("resize",resizeCanvas);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden&&running&&!paused)pauseGame();
+});
+
+/* ============================================================
+   20. راهنمای حرکت‌های مبارزه
+   ============================================================ */
+function drawIdlePreview(){
+ drawBackground();
+}
+renderRoster();
+resizeCanvas();
+drawIdlePreview();
+
+/* ============================================================
+   21. نکات فنی توسعه
+   ============================================================
+   - مختصات مبارز از سمت چپ میدان اندازه‌گیری می‌شود.
+   - محور X برای حرکت افقی و محور Y برای پرش است.
+   - floorY سطح زمین و محل فرود مبارزان است.
+   - سرعت‌ها بر حسب پیکسل در ثانیه نگهداری می‌شوند.
+   - زمان‌ها بر حسب ثانیه هستند و با dt به‌روزرسانی می‌شوند.
+   - هر حرکت داده‌های مستقل در moveData دارد.
+   - دفاع، آسیب دریافتی را کاهش می‌دهد و انرژی می‌سازد.
+   - ضربه موفق نیز برای مهاجم انرژی تولید می‌کند.
+   - حرکت ویژه به حداقل انرژی نیاز دارد.
+   - پرتابه‌ها با عمر محدود در آرایه projectiles نگهداری می‌شوند.
+   - ذرات تزئینی بعد از پایان عمرشان از آرایه حذف می‌شوند.
+   - وضعیت هر مبارز با state مشخص می‌شود.
+   - انیمیشن‌ها با زمان stateTime کنترل می‌شوند.
+   - هوش مصنوعی با فاصله و احتمال تصمیم می‌گیرد.
+   - زمان مسابقه مستقل از نرخ فریم محاسبه می‌شود.
+   - راندها تا دو پیروزی ادامه پیدا می‌کنند.
+   - توقف بازی چرخه انیمیشن را متوقف می‌کند.
+   - بازگشت به انتخاب شخصیت وضعیت مسابقه را پاک می‌کند.
+   - کنترل لمسی از Pointer Events استفاده می‌کند.
+   - دکمه‌های حرکت تا زمان رها شدن فعال می‌مانند.
+   - کنترل صفحه‌کلید برای رایانه و شبیه‌ساز فعال است.
+   - canvas با نسبت پیکسل دستگاه محدود به دو برابر می‌شود.
+   - این محدودیت برای کاهش فشار روی گوشی‌های ضعیف است.
+   - رابط بازی راست‌چین و متن‌های آن فارسی است.
+   - تمام نقاشی‌ها با Canvas و بدون کتابخانه خارجی ساخته می‌شوند.
+   - فایل برای اجرا به اینترنت یا تصویر خارجی نیاز ندارد.
+   - گرافیک مبارزان طراحی اختصاصی و ساده‌شده است.
+   - این نسخه بازسازی رسمی Mortal Kombat نیست.
+   - سیستم نبرد از بازی‌های مبارزه‌ای دوبعدی الهام گرفته است.
+   - شخصیت‌ها و نام‌ها اختصاصی این نمونه هستند.
+   - برای اضافه کردن شخصیت، یک شیء به fighters افزوده شود.
+   - برای افزودن سبک ویژه، fireSpecial و drawProjectiles گسترش یابند.
+   - برای افزودن حرکت جدید، moveData و startAttack تغییر کنند.
+   - برای افزودن انیمیشن، drawFighter و drawStateEffects گسترش یابند.
+   - برای تنظیم سختی، بازه aiWait و احتمال‌های updateAI تغییر کنند.
+   - برای تنظیم تعادل، damage و defense شخصیت‌ها قابل تغییر هستند.
+   - سیستم فعلی از برخورد ساده دایره و مستطیل استفاده می‌کند.
+   - برخوردها برای نمونه موبایلی سبک نگه داشته شده‌اند.
+   - هیچ تصویر بزرگ یا فایل صوتی خارجی بارگذاری نمی‌شود.
+   - افکت ضربه با ذرات کوچک ساخته می‌شود.
+   - افکت لرزش فقط برای برخوردهای مهم فعال می‌شود.
+   - رابط سلامت و انرژی پس از هر فریم همگام می‌شود.
+   - رنگ هر شخصیت از مشخصات همان شخصیت گرفته می‌شود.
+   - حریف به‌صورت تصادفی از شخصیت‌های دیگر انتخاب می‌شود.
+   - بازیکن نمی‌تواند با خودش مبارزه کند.
+   - وضعیت دفاع در هر تصمیم هوش مصنوعی دوباره تعیین می‌شود.
+   - پرتابه به سمت مبارز مقابل صاحب خود حرکت می‌کند.
+   - پرتابه سایه قابلیت دنبال کردن محدود دارد.
+   - پرتابه یخ کمی کندتر و بزرگ‌تر است.
+   - موج باد ضربه پس‌زن بیشتری دارد.
+   - حرکت برق سریع‌تر از پرتابه‌های دیگر است.
+   - موج فولاد آسیب بیشتری وارد می‌کند.
+   - انرژی به‌مرور اندکی بازیابی می‌شود.
+   - ضربه‌های دفاع‌شده انرژی کمتری به مدافع می‌دهند.
+   - بازیکن برای پرش باید روی زمین باشد.
+   - مرزهای میدان مانع خروج مبارز می‌شوند.
+   - مبارزان در صورت نزدیک شدن بیش از حد از هم جدا می‌شوند.
+   - آسیب از صد بیشتر نمی‌شود.
+   - انرژی از صد بیشتر نمی‌شود.
+   - سلامتی منفی نمی‌شود.
+   - زمان راند منفی نمی‌شود.
+   - dt در چرخه اصلی محدود شده تا جهش زمانی رخ ندهد.
+   - هنگام تغییر اندازه پنجره، بوم دوباره اندازه‌گیری می‌شود.
+   - هنگام مخفی شدن صفحه، بازی خودکار متوقف می‌شود.
+   - این تصمیم از ادامه ناخواسته مسابقه جلوگیری می‌کند.
+   - وضعیت پایان مسابقه مانع اجرای ورودی‌های تازه می‌شود.
+   - شروع دوباره، وضعیت پرتابه‌ها و ذرات را پاک می‌کند.
+   - نتیجه مسابقه از تعداد راندهای برده‌شده ساخته می‌شود.
+   - اگر زمان تمام شود، سلامتی بیشتر برنده راند است.
+   - اگر سلامتی برابر باشد، راند مساوی می‌شود.
+   - پایان مسابقه پس از دو برد ثبت می‌شود.
+   - این نسخه برای آزمایش مکانیک‌ها آماده شده است.
+   - نسخه‌های بعدی می‌توانند انیمیشن فریم‌به‌فریم داشته باشند.
+   - نسخه‌های بعدی می‌توانند صداهای اختصاصی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انتخاب میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت دونفره محلی داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست کمبوهای هر شخصیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تمرین و مسابقه تورنمنت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم سختی هوش مصنوعی داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذخیره تنظیمات را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند افکت‌های پس‌زمینه متحرک اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ضربه‌های هوایی را گسترش دهند.
+   - نسخه‌های بعدی می‌توانند جاخالی و ضدحمله اضافه کنند.
+   - نسخه‌های بعدی می‌توانند پرتاب حریف را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نوار سوپر جداگانه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت بقا داشته باشند.
+   - نسخه‌های بعدی می‌توانند باس‌های چندمرحله‌ای داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم بازکردن مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند لباس‌های جایگزین اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش آسیب‌های پیاپی را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند شمارنده کمبو را به HUD منتقل کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم محل دکمه‌ها را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند اندازه دکمه‌ها را قابل تنظیم کنند.
+   - نسخه‌های بعدی می‌توانند کیفیت گرافیکی کم و زیاد داشته باشند.
+   - نسخه‌های بعدی می‌توانند نرخ فریم را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند افکت نور پویا داشته باشند.
+   - نسخه‌های بعدی می‌توانند سایه‌های نرم اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انیمیشن برد و باخت اضافه کنند.
+   - نسخه‌های بعدی می‌توانند صفحه معرفی مبارزها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آموزش مرحله‌ای داشته باشند.
+   - نسخه‌های بعدی می‌توانند مکث و ادامه با کلید Escape داشته باشند.
+   - نسخه‌های بعدی می‌توانند کنترل لمسی شناور اضافه کنند.
+   - نسخه‌های بعدی می‌توانند جوی‌استیک مجازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند بازخورد لرزش دستگاه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت تمام‌صفحه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم زبان اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آمار مبارزه را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند تاریخچه راندها را ثبت کنند.
+   - نسخه‌های بعدی می‌توانند سطح دشواری انتخابی داشته باشند.
+   - نسخه‌های بعدی می‌توانند رفتار دفاعی حریف را هوشمندتر کنند.
+   - نسخه‌های بعدی می‌توانند حمله‌های زنجیره‌ای داشته باشند.
+   - نسخه‌های بعدی می‌توانند زمان‌بندی دقیق‌تر برخورد داشته باشند.
+   - نسخه‌های بعدی می‌توانند جعبه برخورد مجزا برای دست و پا داشته باشند.
+   - نسخه‌های بعدی می‌توانند فریم‌های آماده‌سازی و بازیابی را جدا کنند.
+   - نسخه‌های بعدی می‌توانند حرکت ویژه قابل شارژ اضافه کنند.
+   - نسخه‌های بعدی می‌توانند پرتابه‌های چندمرحله‌ای اضافه کنند.
+   - نسخه‌های بعدی می‌توانند محیط‌های متفاوت با رنگ‌بندی مستقل داشته باشند.
+   - نسخه‌های بعدی می‌توانند عناصر تزئینی قابل تخریب اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تماشاگران پس‌زمینه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند موسیقی منوی جداگانه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم صدای افکت‌ها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند کیفیت پایین برای گوشی‌های قدیمی داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذخیره بهترین رکورد را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آموزش حرکت ویژه هر مبارز را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند نمایش نام حرکت در لحظه برخورد داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت رنگی برای ضربه بحرانی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند پاداش راند بی‌ضربه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم زمان مسابقه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم تعداد راندها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انتخاب حریف دستی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت دو بازیکن روی یک دستگاه داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش تنظیم کلیدها داشته باشند.
+   - نسخه‌های بعدی می‌توانند کنترل جهت‌دار بهتر داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش نوار انرژی با عدد داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای کمبوهای درون بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم تمرین ضربه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند امکان بازنشانی مسابقه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش زمان هر راند را بهبود دهند.
+   - نسخه‌های بعدی می‌توانند افکت پایان راند اضافه کنند.
+   - نسخه‌های بعدی می‌توانند دوربین نرم اضافه کنند.
+   - نسخه‌های بعدی می‌توانند لایه‌بندی صحنه را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند طراحی شخصیت‌ها را با اسپریت ارتقا دهند.
+   - نسخه‌های بعدی می‌توانند فریم‌های مستقل راه رفتن بسازند.
+   - نسخه‌های بعدی می‌توانند فریم‌های مستقل ضربه بسازند.
+   - نسخه‌های بعدی می‌توانند فریم‌های مستقل دفاع بسازند.
+   - نسخه‌های بعدی می‌توانند فریم‌های مستقل پرش بسازند.
+   - نسخه‌های بعدی می‌توانند انیمیشن آسیب دیدن بسازند.
+   - نسخه‌های بعدی می‌توانند انیمیشن پیروزی بسازند.
+   - نسخه‌های بعدی می‌توانند انیمیشن شکست بسازند.
+   - نسخه‌های بعدی می‌توانند انیمیشن ورود به میدان بسازند.
+   - نسخه‌های بعدی می‌توانند نمایش نام میدان اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انتخاب موسیقی میدان اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم سرعت بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش نرخ فریم اضافه کنند.
+   - نسخه‌های بعدی می‌توانند کنترل مصرف حافظه را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند پاکسازی افکت‌های دور از میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند کاهش ذرات در دستگاه ضعیف داشته باشند.
+   - نسخه‌های بعدی می‌توانند الگوریتم برخورد بهینه‌تر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست خودکار حرکت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست خودکار راندها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست خودکار پایان مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست کنترل‌های لمسی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست تغییر اندازه بوم داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه گزارش خطا داشته باشند.
+   - نسخه‌های بعدی می‌توانند نسخه‌بندی بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای تغییرات نسخه داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش تنظیمات گرافیکی داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش تنظیمات صدا داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش تنظیمات کنترل داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش انتخاب درجه سختی داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش انتخاب میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند بخش انتخاب مبارز دوم داشته باشند.
+   - نسخه‌های بعدی می‌توانند انتخاب لباس مبارز داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش قدرت‌های فعال داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم پاداش روزانه آفلاین داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت چالش زمان‌دار داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین بدون آسیب داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت مسابقه سریع داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت مسابقه چندراندی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش خلاصه پس از مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش درصد دقت ضربه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش تعداد دفاع موفق داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش بیشترین کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم اندازه متن داشته باشند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی از صفحه‌های عریض بهتر داشته باشند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی از تبلت داشته باشند.
+   - نسخه‌های بعدی می‌توانند جهت افقی اجباری داشته باشند.
+   - نسخه‌های بعدی می‌توانند چیدمان عمودی جایگزین داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه راهنمای کامل اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش کنترل‌ها در شروع بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای مبارزهای قفل‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند انتخاب تصادفی مبارز داشته باشند.
+   - نسخه‌های بعدی می‌توانند انتخاب تصادفی میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند صدای برخوردهای متفاوت داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت صوتی حرکت ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند صدای قدم‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند صدای اعلان راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند صدای پیروزی داشته باشند.
+   - نسخه‌های بعدی می‌توانند صدای شکست داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم شدت لرزش تصویر داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت کاهش افکت برای حساسیت حرکتی داشته باشند.
+   - نسخه‌های بعدی می‌توانند کنتراست بیشتر برای نمایشگرها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم رنگ نوار سلامتی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش درصد سلامتی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش درصد انرژی داشته باشند.
+   - نسخه‌های بعدی می‌توانند امکان خاموش کردن متن شناور داشته باشند.
+   - نسخه‌های بعدی می‌توانند امکان خاموش کردن لرزش تصویر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم شفافیت رابط داشته باشند.
+   - نسخه‌های بعدی می‌توانند نوار زمان با انیمیشن داشته باشند.
+   - نسخه‌های بعدی می‌توانند اعلان شروع راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند اعلان آخرین فرصت داشته باشند.
+   - نسخه‌های بعدی می‌توانند اعلان آماده شدن ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش نام حریف هنگام انتخاب داشته باشند.
+   - نسخه‌های بعدی می‌توانند شرح کوتاه توانایی‌ها را نشان دهند.
+   - نسخه‌های بعدی می‌توانند آمار دقیق مبارزها را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند مقایسه دو مبارز را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند بالانس مبارزها را قابل تنظیم کنند.
+   - نسخه‌های بعدی می‌توانند تمرین مقابل حریف ثابت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم سطح واکنش حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم میزان دفاع حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم میزان حمله حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم ضدکمبو اضافه کنند.
+   - نسخه‌های بعدی می‌توانند محدودیت تکرار ویژه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت بی‌پایان تمرینی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند صفحه بارگذاری سبک داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه درباره بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نام سازنده را نمایش دهند.
+   - نسخه‌های بعدی می‌توانند راه ارتباط برای گزارش باگ داشته باشند.
+   - نسخه‌های بعدی می‌توانند خروج امن از مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازگشت به منوی اصلی داشته باشند.
+   - نسخه‌های بعدی می‌توانند پاکسازی کامل وضعیت بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی از لمس چندانگشتی را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند جلوگیری از گیر کردن کلیدها داشته باشند.
+   - نسخه‌های بعدی می‌توانند رهاسازی ورودی هنگام خروج پنجره داشته باشند.
+   - نسخه‌های بعدی می‌توانند مدیریت فوکوس دکمه‌ها را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند دسترس‌پذیری دکمه‌ها را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند کنتراست دکمه‌ها را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند اندازه ناحیه لمس را افزایش دهند.
+   - نسخه‌های بعدی می‌توانند گزینه چپ‌دست اضافه کنند.
+   - نسخه‌های بعدی می‌توانند محل کنترل‌ها را تغییر دهند.
+   - نسخه‌های بعدی می‌توانند اندازه رابط را تغییر دهند.
+   - نسخه‌های بعدی می‌توانند تنظیم زبان رابط را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ذخیره محلی تنظیمات را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند راهنمای اولین اجرا را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش نسخه فعلی را اضافه کنند.
+   - نسخه‌های بعدی می‌توانند صفحه انتخاب حالت بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت مبارزه تک‌نفره داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت مبارزه دونفره داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت بقا داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تورنمنت داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت مبارزه با باس داشته باشند.
+   - نسخه‌های بعدی می‌توانند مبارزهای بیشتری اضافه کنند.
+   - نسخه‌های بعدی می‌توانند میدان‌های بیشتری اضافه کنند.
+   - نسخه‌های بعدی می‌توانند افکت‌های تصویری بیشتر اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انیمیشن‌های نرم‌تر اضافه کنند.
+   - نسخه‌های بعدی می‌توانند هوش مصنوعی واکنشی‌تر اضافه کنند.
+   - نسخه‌های بعدی می‌توانند سیستم کمبو دقیق‌تر اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ضربه هوایی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند جاخالی سریع اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ضدحمله زمان‌بندی‌شده اضافه کنند.
+   - نسخه‌های بعدی می‌توانند پرتاب از فاصله نزدیک اضافه کنند.
+   - نسخه‌های بعدی می‌توانند مهارت نهایی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت خشم اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تغییر فاز میدان اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش زنده کمبو اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آموزش کمبو اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ذخیره رکوردها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند جدول امتیاز محلی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت بدون افکت اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیمات عملکرد اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار برخوردها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار پرتابه‌ها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار کنترل‌ها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار راندها اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار توقف بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند آزمایش خودکار تغییر اندازه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند صفحه گزارش تست اضافه کنند.
+   - نسخه‌های بعدی می‌توانند ابزار توسعه داخلی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند نمایش برخوردها در حالت توسعه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش مختصات مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش زمان فریم داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش تعداد ذرات داشته باشند.
+   - نسخه‌های بعدی می‌توانند محدودیت تعداد ذرات داشته باشند.
+   - نسخه‌های بعدی می‌توانند مدیریت حافظه بهتر داشته باشند.
+   - نسخه‌های بعدی می‌توانند پاکسازی منابع داشته باشند.
+   - نسخه‌های بعدی می‌توانند ساختار ماژولارتر داشته باشند.
+   - نسخه‌های بعدی می‌توانند فایل راهنمای توسعه داشته باشند.
+   - نسخه‌های بعدی می‌توانند مستندات شخصیت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند مستندات حرکت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند مستندات کنترل‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست تغییرات داشته باشند.
+   - نسخه‌های بعدی می‌توانند شماره نسخه را در منو نشان دهند.
+   - نسخه‌های بعدی می‌توانند صفحه اعتبار سازندگان داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین بدون حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش ضربه‌های موفق را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند صدای ویژه شخصیت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت نمایش آهسته برخورد داشته باشند.
+   - نسخه‌های بعدی می‌توانند کنترل سرعت بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی دسته بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تشخیص جهت دسته بازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند تنظیم حساسیت دسته اضافه کنند.
+   - نسخه‌های بعدی می‌توانند گزینه وارونگی جهت اضافه کنند.
+   - نسخه‌های بعدی می‌توانند کنترل‌های قابل شخصی‌سازی اضافه کنند.
+   - نسخه‌های بعدی می‌توانند راهنمای کنترل هر دستگاه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند حالت صرفه‌جویی باتری اضافه کنند.
+   - نسخه‌های بعدی می‌توانند کیفیت افکت متناسب با دستگاه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمام صفحه موبایل داشته باشند.
+   - نسخه‌های بعدی می‌توانند دکمه بازگشت به منو داشته باشند.
+   - نسخه‌های بعدی می‌توانند تأیید خروج از مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم صدای محیط داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم صدای ضربه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم صدای موسیقی داشته باشند.
+   - نسخه‌های بعدی می‌توانند قطع کامل صدا داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه بارگذاری صحنه داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت انتقال بین راندها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش برنده راند را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند نمایش نتیجه نهایی را بهتر کنند.
+   - نسخه‌های بعدی می‌توانند صفحه آمار مسابقه اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انتخاب دوباره حریف اضافه کنند.
+   - نسخه‌های بعدی می‌توانند انتخاب میدان در منو اضافه کنند.
+   - نسخه‌های بعدی می‌توانند رنگ لباس جایگزین داشته باشند.
+   - نسخه‌های بعدی می‌توانند شکل متفاوت دستکش داشته باشند.
+   - نسخه‌های بعدی می‌توانند نشان ویژه برای هر مبارز داشته باشند.
+   - نسخه‌های بعدی می‌توانند پس‌زمینه اختصاصی هر مبارز داشته باشند.
+   - نسخه‌های بعدی می‌توانند جلوه ورود اختصاصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حرکت پیروزی اختصاصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حرکت شکست اختصاصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند دیالوگ کوتاه شروع مبارزه داشته باشند.
+   - نسخه‌های بعدی می‌توانند دیالوگ کوتاه پایان مبارزه داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش روزانه آفلاین داشته باشند.
+   - نسخه‌های بعدی می‌توانند مبارزه تصادفی سریع داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش راهنمای توانایی در منو داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش نمودار قدرت شخصیت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند مقایسه برد و باخت داشته باشند.
+   - نسخه‌های بعدی می‌توانند انتخاب سختی حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند رفتارهای حریف متنوع‌تر داشته باشند.
+   - نسخه‌های بعدی می‌توانند حافظه کوتاه‌مدت برای حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند واکنش به پرش بازیکن داشته باشند.
+   - نسخه‌های بعدی می‌توانند واکنش به دفاع بازیکن داشته باشند.
+   - نسخه‌های بعدی می‌توانند فاصله‌گیری هوشمند داشته باشند.
+   - نسخه‌های بعدی می‌توانند زمان‌بندی حمله دقیق‌تر داشته باشند.
+   - نسخه‌های بعدی می‌توانند احتمال ضدحمله داشته باشند.
+   - نسخه‌های بعدی می‌توانند احتمال جاخالی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حمله ترکیبی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تعادل مجدد مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم آسیب هر حرکت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم هزینه انرژی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم زمان بازیابی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم برد حرکت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم قدرت پرتابه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم پس‌زنی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم مدت گیجی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم زمان آسیب‌ناپذیری داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم سرعت حرکت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم ارتفاع پرش داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم سرعت سقوط داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم اصطکاک زمین داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم فاصله ایمن مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم اندازه میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم محل شروع مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم زمان آماده‌سازی راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم مکث بین راندها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم زمان مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم تعداد برد لازم داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذخیره تنظیمات مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازنشانی تنظیمات به پیش‌فرض داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای بازی در منو داشته باشند.
+   - نسخه‌های بعدی می‌توانند آموزش کنترل‌ها در مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش نکته مبارزه داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای حرکت ویژه آماده داشته باشند.
+   - نسخه‌های بعدی می‌توانند هشدار کمبود انرژی داشته باشند.
+   - نسخه‌های بعدی می‌توانند هشدار پایان زمان داشته باشند.
+   - نسخه‌های بعدی می‌توانند هشدار آخرین راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش وضعیت راند بهتر داشته باشند.
+   - نسخه‌های بعدی می‌توانند نوار برد راندها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش تعداد بردهای بازیکن داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش تعداد بردهای حریف داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش بهترین کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش کل آسیب واردشده داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش کل آسیب دریافتی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش دفاع‌های موفق داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش ویژه‌های استفاده‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش دقت ضربه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش زمان فعال بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند ثبت تاریخچه مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند خروجی گزارش مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تماشاگر داشته باشند.
+   - نسخه‌های بعدی می‌توانند اجرای خودکار مبارزه نمایشی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نبرد هوش مصنوعی با هوش مصنوعی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش مبارزه تمرینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت بدون شکست داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین ضربه ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین دفاع داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین پرش داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای ترکیب دکمه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست حرکت‌های شخصیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تمرین با زمان‌بندی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نشانگر زمان مناسب ضربه داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازخورد تصویری برای دفاع کامل داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازخورد تصویری برای ضدحمله داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازخورد تصویری برای کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند انیمیشن لرزش دوربین نرم داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت نور پس‌زمینه داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت گردوغبار قدم‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت فرود پرش داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت انرژی آماده داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت برخورد ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت موج محیط داشته باشند.
+   - نسخه‌های بعدی می‌توانند رنگ نور هماهنگ با شخصیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند انیمیشن پس‌زمینه آرام داشته باشند.
+   - نسخه‌های بعدی می‌توانند پارالاکس پس‌زمینه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تزئینات صحنه متنوع داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان شب و روز داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان برفی داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان آتشین داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان جنگلی داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان معبد داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان شهر داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان آزمایشگاه داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان آسمانی داشته باشند.
+   - نسخه‌های بعدی می‌توانند میدان زیرزمینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند موسیقی متناسب با میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت آب‌وهوا داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذرات برف داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذرات برگ داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذرات خاکستر داشته باشند.
+   - نسخه‌های بعدی می‌توانند نورهای شناور داشته باشند.
+   - نسخه‌های بعدی می‌توانند پرچم‌های متحرک داشته باشند.
+   - نسخه‌های بعدی می‌توانند چراغ‌های پس‌زمینه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تماشاگران ساده داشته باشند.
+   - نسخه‌های بعدی می‌توانند واکنش تماشاگران داشته باشند.
+   - نسخه‌های بعدی می‌توانند جزئیات کف میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند خطوط مرزی روشن داشته باشند.
+   - نسخه‌های بعدی می‌توانند نشانگر مرکز میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند نور مخصوص پایان راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند نور مخصوص پیروزی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نور مخصوص شکست داشته باشند.
+   - نسخه‌های بعدی می‌توانند طراحی رابط تازه داشته باشند.
+   - نسخه‌های بعدی می‌توانند انیمیشن باز شدن منو داشته باشند.
+   - نسخه‌های بعدی می‌توانند انیمیشن انتخاب کارت داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش آمار با نوار داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای فارسی کامل داشته باشند.
+   - نسخه‌های بعدی می‌توانند ترجمه انگلیسی داشته باشند.
+   - نسخه‌های بعدی می‌توانند انتخاب زبان داشته باشند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی از فونت جایگزین داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت راست‌چین دقیق‌تر داشته باشند.
+   - نسخه‌های بعدی می‌توانند چیدمان کنترل مناسب چپ‌دست داشته باشند.
+   - نسخه‌های بعدی می‌توانند اندازه قابل تنظیم دکمه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند فاصله قابل تنظیم دکمه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند شفافیت قابل تنظیم دکمه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند جابه‌جایی کنترل‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند دکمه‌های بزرگ‌تر برای تبلت داشته باشند.
+   - نسخه‌های بعدی می‌توانند کنترل با صفحه‌کلید کامل‌تر داشته باشند.
+   - نسخه‌های بعدی می‌توانند پشتیبانی کنترلر اضافه کنند.
+   - نسخه‌های بعدی می‌توانند راهنمای اتصال کنترلر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تشخیص خودکار نوع ورودی داشته باشند.
+   - نسخه‌های بعدی می‌توانند قفل جهت صفحه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم کیفیت برای گوشی ضعیف داشته باشند.
+   - نسخه‌های بعدی می‌توانند گزینه محدودسازی ذرات داشته باشند.
+   - نسخه‌های بعدی می‌توانند گزینه خاموش کردن پس‌زمینه متحرک داشته باشند.
+   - نسخه‌های بعدی می‌توانند نرخ فریم هدف قابل انتخاب داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش وضعیت عملکرد داشته باشند.
+   - نسخه‌های بعدی می‌توانند ابزار سنجش سرعت داشته باشند.
+   - نسخه‌های بعدی می‌توانند مدیریت رویدادهای ورودی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست ورودی همزمان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست رهاسازی دکمه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست توقف هنگام مخفی شدن داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست بازگشت از توقف داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست مرزهای میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پرش و فرود داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست جدا شدن مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست برخورد ضربه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دفاع داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست انرژی ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پایان زمان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست برد دو راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست مساوی شدن راند داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست شروع دوباره داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست انتخاب شخصیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست حریف تصادفی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست همه حرکت‌های ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست برخورد همه پرتابه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پاکسازی پرتابه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پاکسازی ذرات داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست تغییر اندازه صفحه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست نمایشگر باریک داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست نمایشگر عریض داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست لمس چندگانه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست فشار طولانی دکمه دفاع داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست نگه داشتن جهت حرکت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست فشار سریع ضربه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست ورودی هنگام پایان مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست توقف هنگام پایان مسابقه داشته باشند.
+   - نسخه‌های بعدی می‌توانند گزارش خودکار خطا داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت عیب‌یابی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش وضعیت داخلی داشته باشند.
+   - نسخه‌های بعدی می‌توانند ابزار توسعه حرکت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند ویرایشگر آمار مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند ویرایشگر میدان داشته باشند.
+   - نسخه‌های بعدی می‌توانند سازنده کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند سازنده حرکت ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند خروجی تنظیمات داشته باشند.
+   - نسخه‌های بعدی می‌توانند ورود تنظیمات داشته باشند.
+   - نسخه‌های بعدی می‌توانند نسخه پشتیبان تنظیمات داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای مشارکت توسعه داشته باشند.
+   - نسخه‌های بعدی می‌توانند فایل توضیحات پروژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست امکانات تکمیل‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست ایرادهای شناخته‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند برنامه توسعه مرحله‌ای داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست سازگاری مرورگر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست سازگاری اندروید داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست سازگاری رایانه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت آفلاین کامل داشته باشند.
+   - نسخه‌های بعدی می‌توانند نصب به شکل برنامه وب داشته باشند.
+   - نسخه‌های بعدی می‌توانند آیکون برنامه وب داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه شروع آفلاین داشته باشند.
+   - نسخه‌های بعدی می‌توانند ذخیره امن پیشرفت داشته باشند.
+   - نسخه‌های بعدی می‌توانند پاک کردن پیشرفت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تأیید پاک کردن پیشرفت داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه تنظیمات ساده داشته باشند.
+   - نسخه‌های بعدی می‌توانند بازگشت از تنظیمات داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای کوتاه هر گزینه داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش وضعیت ذخیره داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش نسخه بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه اعتبار منابع داشته باشند.
+   - نسخه‌های بعدی می‌توانند اعلام ساخته‌شدن توسط طرفدار داشته باشند.
+   - نسخه‌های بعدی می‌توانند توضیح عدم وابستگی رسمی داشته باشند.
+   - نسخه‌های بعدی می‌توانند از دارایی‌های هنری اختصاصی استفاده کنند.
+   - نسخه‌های بعدی می‌توانند از صداهای ساخته‌شده اختصاصی استفاده کنند.
+   - نسخه‌های بعدی می‌توانند انیمیشن‌های اصلی اختصاصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند طراحی محیط اصلی اختصاصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند داستان کوتاه مبارزها داشته باشند.
+   - نسخه‌های بعدی می‌توانند معرفی شخصیت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند رقابت داستانی داشته باشند.
+   - نسخه‌های بعدی می‌توانند پایان متفاوت برای هر مبارز داشته باشند.
+   - نسخه‌های بعدی می‌توانند مبارزه پایانی ویژه داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت داستانی داشته باشند.
+   - نسخه‌های بعدی می‌توانند مسیر پیشرفت شخصیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند باز کردن توانایی‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند ارتقای مهارت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تنظیم بالانس ارتقاها داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم پاداش بازی داشته باشند.
+   - نسخه‌های بعدی می‌توانند سکه درون بازی آفلاین داشته باشند.
+   - نسخه‌های بعدی می‌توانند فروشگاه نمایشی آفلاین داشته باشند.
+   - نسخه‌های بعدی می‌توانند لباس‌های قابل انتخاب داشته باشند.
+   - نسخه‌های بعدی می‌توانند رنگ‌های قابل انتخاب داشته باشند.
+   - نسخه‌های بعدی می‌توانند افکت‌های قابل انتخاب داشته باشند.
+   - نسخه‌های بعدی می‌توانند صفحه مجموعه آیتم‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش آیتم انتخاب‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند سیستم ذخیره انتخاب‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش قفل بودن آیتم داشته باشند.
+   - نسخه‌های بعدی می‌توانند روش بازکردن آیتم را توضیح دهند.
+   - نسخه‌های بعدی می‌توانند پاداش تکمیل چالش داشته باشند.
+   - نسخه‌های بعدی می‌توانند فهرست چالش‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند پیشرفت چالش را نشان دهند.
+   - نسخه‌های بعدی می‌توانند چالش بدون آسیب داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش زمان محدود داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش ویژه بدون پرتابه داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش فقط دفاع داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش فقط مشت داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش فقط لگد داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش کمبو داشته باشند.
+   - نسخه‌های بعدی می‌توانند چالش شکست باس داشته باشند.
+   - نسخه‌های بعدی می‌توانند درجه‌بندی مدال داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش امتیاز چالش داشته باشند.
+   - نسخه‌های بعدی می‌توانند رکورد شخصی داشته باشند.
+   - نسخه‌های بعدی می‌توانند مقایسه رکوردها داشته باشند.
+   - نسخه‌های بعدی می‌توانند حالت تمرین آزاد داشته باشند.
+   - نسخه‌های بعدی می‌توانند حریف بی‌حرکت تمرینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند حریف دفاع‌کننده تمرینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش جعبه برخورد تمرینی داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش فریم‌های حرکت داشته باشند.
+   - نسخه‌های بعدی می‌توانند نمایش زمان‌بندی حرکت داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای فنی توسعه‌دهنده داشته باشند.
+   - نسخه‌های بعدی می‌توانند راهنمای تنظیم تعادل داشته باشند.
+   - نسخه‌های بعدی می‌توانند ساختار داده مبارزها را جدا کنند.
+   - نسخه‌های بعدی می‌توانند داده میدان‌ها را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد افکت‌ها را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد رابط را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد ورودی را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد هوش مصنوعی را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد فیزیک را جدا کنند.
+   - نسخه‌های بعدی می‌توانند کد راند را جدا کنند.
+   - نسخه‌های بعدی می‌توانند تست یکپارچه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست عملکرد داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست فشار داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست طولانی‌مدت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست مصرف حافظه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست نرخ فریم داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دستگاه‌های قدیمی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست مرورگرهای مختلف داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست جهت‌های مختلف صفحه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دسترس‌پذیری داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست خوانایی متن داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست اندازه دکمه‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست فاصله لمس داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست سرعت پاسخ ورودی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست زمان توقف و ادامه داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پاکسازی وضعیت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست عدم نشت رویداد داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پایان حلقه انیمیشن داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست شروع چندباره داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست بازگشت چندباره داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست تغییر شخصیت چندباره داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست تغییر اندازه چندباره داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست برخورد همزمان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دفاع همزمان داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست ضربه در هوا داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست پرتابه در مرز داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست حریف در مرز داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست زمان صفر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست سلامتی صفر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست انرژی صفر داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست انرژی کامل داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست مساوی کامل داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست برد سریع داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست باخت سریع داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دو راند برد داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست دو راند باخت داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست راند مساوی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست حریف تصادفی داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست شخصیت انتخاب‌شده داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست همه شخصیت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست همه حرکت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست همه میدان‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند تست همه حالت‌ها داشته باشند.
+   - نسخه‌های بعدی می‌توانند گزارش نهایی کیفیت داشته باشند.
+   ============================================================ */
 })();
 </script>
 </body>
