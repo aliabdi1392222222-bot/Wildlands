@@ -615,6 +615,33 @@ function drawStateEffects(f){
   ctx.save();ctx.strokeStyle=f.def.color;ctx.lineWidth=6;ctx.globalAlpha=.75;
   ctx.beginPath();ctx.moveTo(7,-20);ctx.lineTo(47,-34);ctx.stroke();ctx.restore();
  }
+ if(f.state==="punch"||f.state==="kick"){
+  ctx.save();
+  const kick=f.state==="kick";
+  const trailColor=style==="fire"?"#ff9b43":style==="ice"?"#baf5ff":style==="electric"?"#fff09a":style==="shadow"?"#ad8af5":style==="wind"?"#d7fff0":"#d8e2ef";
+  ctx.strokeStyle=trailColor;ctx.lineCap="round";
+  if(style==="fire"){
+   ctx.globalAlpha=.75;ctx.strokeStyle="#ff7138";ctx.lineWidth=8;ctx.beginPath();ctx.arc(kick?38:48,kick?-31:-49,kick?27:22,-1.1,.65);ctx.stroke();
+   ctx.strokeStyle="#ffd27a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(kick?38:48,kick?-31:-49,kick?19:15,-1.1,.6);ctx.stroke();
+  }else if(style==="ice"){
+   ctx.globalAlpha=.9;ctx.lineWidth=3;
+   for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(kick?25:37,-(kick?25:47)+i*4);ctx.lineTo(kick?55:65,-(kick?38:60)+i*3);ctx.stroke();}
+   ctx.fillStyle="#e9ffff";ctx.beginPath();ctx.moveTo(kick?53:65,kick?-38:-60);ctx.lineTo(kick?59:72,kick?-28:-49);ctx.lineTo(kick?47:58,kick?-31:-53);ctx.fill();
+  }else if(style==="electric"){
+   ctx.globalAlpha=.9;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(27,-49);ctx.lineTo(38,-60);ctx.lineTo(35,-48);ctx.lineTo(56,-55);ctx.stroke();
+   ctx.strokeStyle="#fffbd4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(34,-39);ctx.lineTo(44,-47);ctx.lineTo(42,-38);ctx.stroke();
+  }else if(style==="shadow"){
+   ctx.globalAlpha=.65;ctx.lineWidth=7;ctx.beginPath();ctx.arc(kick?35:46,kick?-32:-50,25,-1.4,.9);ctx.stroke();
+   ctx.globalAlpha=.25;ctx.lineWidth=12;ctx.beginPath();ctx.arc(kick?35:46,kick?-32:-50,31,-1.2,.7);ctx.stroke();
+  }else if(style==="wind"){
+   ctx.globalAlpha=.8;ctx.lineWidth=3;
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(kick?40:48,kick?-31:-49,30-i*6,10-i*2,-.25,0,Math.PI*1.5);ctx.stroke();}
+  }else{
+   ctx.globalAlpha=.9;ctx.lineWidth=7;ctx.strokeStyle="#9eafc2";ctx.beginPath();ctx.moveTo(20,-43);ctx.lineTo(kick?60:68,kick?-36:-50);ctx.stroke();
+   ctx.strokeStyle="#f0f5fa";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,-48);ctx.lineTo(kick?58:65,kick?-41:-55);ctx.stroke();
+  }
+  ctx.restore();
+ }
  if(f.state==="special"){
   ctx.save();ctx.shadowColor=f.def.color;ctx.shadowBlur=18;ctx.fillStyle=f.def.color;
   if(style==="fire"){
@@ -724,6 +751,14 @@ function applyDamage(attacker,target,amount,stun,moveName){
  target.vx+=attacker.facing*(blocked?65:145);
  shake=blocked?2:6;
  hitStop=blocked?.025:.045;
+ if(!blocked){
+  if(attacker.def.style==="fire")spawnFlameBurst(target.x,target.y-54);
+  else if(attacker.def.style==="ice")spawnIceBurst(target.x,target.y-50);
+  else if(attacker.def.style==="electric")addLightning(attacker.x,attacker.y-55,target.x,target.y-55,"#fff0a0",6);
+  else if(attacker.def.style==="metal")spawnMetalBurst(target.x,target.y-52);
+  else if(attacker.def.style==="wind")addParticles(target.x,target.y-48,"#d8fff0",10,190);
+  else addParticles(target.x,target.y-48,"#b99aff",9,160);
+ }
  addParticles(target.x,target.y-48,blocked?"#a7dcff":attacker.def.color,blocked?5:12,blocked?100:230);
  addText(target.x,target.y-112,blocked?"دفاع!":"-"+Math.round(damage),blocked?"#9ddcff":"#ffe0a8");
  setMessage(blocked?"ضربه را دفاع کرد!":moveName+" برخورد کرد!");
